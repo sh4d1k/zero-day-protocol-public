@@ -320,11 +320,44 @@
     }
 
     /* Support, privacy & deletion cards */
-    .support-grid { align-items: start; }
-    .support-grid .card { scroll-margin-top: 80px; }
+    .support-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 1.5rem;
+    }
+    @media (max-width: 860px) {
+      .support-grid { grid-template-columns: 1fr; }
+    }
+    .support-grid .card {
+      scroll-margin-top: 80px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 1.65rem;
+    }
+    .support-grid .card:target {
+      border-color: var(--cyan);
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.22);
+    }
+    .support-grid .card .card-header-icon { align-self: flex-start; }
     .support-grid .card a:not(.btn) { color: var(--cyan); }
-    .card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.1rem; }
-    .card-actions { align-items: center; }
+    .support-grid .card code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      color: var(--cyan);
+      background: rgba(0, 243, 255, 0.08);
+      border: 1px solid rgba(0, 243, 255, 0.22);
+      border-radius: 4px;
+      padding: 0.08rem 0.38rem;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 0.9rem;
+      margin-top: auto;
+      padding-top: 1.25rem;
+    }
     .card-actions .btn { padding: 0.65rem 1.1rem; }
     .text-link {
       font-family: var(--mono);
@@ -332,20 +365,21 @@
       font-weight: 700;
       color: var(--cyan);
       text-decoration: none;
-      padding: 0.65rem 0.25rem;
+      padding: 0.45rem 0.25rem;
     }
     .text-link:hover { text-decoration: underline; }
 
-    .facts { display: grid; gap: 0.15rem; }
+    .facts { display: grid; gap: 0.15rem; margin: 0; }
     .facts dt {
       font-family: var(--mono);
       font-size: 0.75rem;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      margin-top: 0.6rem;
+      margin-top: 0.7rem;
     }
-    .facts dd { color: var(--text); font-size: 0.98rem; overflow-wrap: anywhere; }
+    .facts dt:first-child { margin-top: 0; }
+    .facts dd { margin: 0; color: var(--text); font-size: 0.98rem; overflow-wrap: anywhere; }
     .facts dd a { text-decoration: none; }
     .facts dd a:hover { text-decoration: underline; }
 
@@ -1153,7 +1187,7 @@
           <span class="card-header-icon">ACCOUNT // DELETION</span>
           <h2>Delete Your Account</h2>
           <p>You can ask for your Zero Day Protocol account and all its cloud-saved data to be deleted at any time: email <a href="mailto:info@mtxgames.lk">info@mtxgames.lk</a> with the subject <em>"Zero Day Protocol Account Deletion Request"</em> and your registered email or Operative ID.</p>
-          <p><strong>What is deleted:</strong> your profile, email, progress records, high scores and inventory balances — permanently, from our servers, within 30 days.</p>
+          <p><strong>What is deleted:</strong> your profile, email, progress records, high scores and inventory balances — permanently, from our servers, within 30 days. No personal data is retained after deletion (Google Play purchase records remain governed by Google Play).</p>
           <div class="card-actions">
             <a href="mailto:info@mtxgames.lk?subject=Zero%20Day%20Protocol%20Account%20Deletion%20Request" class="btn">Send Deletion Request</a>
           </div>
