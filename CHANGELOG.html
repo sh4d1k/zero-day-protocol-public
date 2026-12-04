@@ -255,6 +255,7 @@
     .version-card.internal { --accent: var(--amber); }
     .version-card.closed   { --accent: var(--cyan); }
     .version-card.retired  { --accent: var(--text-subtle); opacity: 0.92; }
+    .version-card.dev      { --accent: var(--sky); }
 
     .version-header {
       display: flex;
@@ -304,6 +305,7 @@
     .b-open     { background: rgba(74, 222, 128, 0.15); border: 1px solid var(--green); color: var(--green); }
     .b-internal { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); color: var(--amber-text); }
     .b-closed   { background: rgba(0, 243, 255, 0.12); border: 1px solid var(--cyan); color: var(--cyan); }
+    .b-dev      { background: rgba(56, 189, 248, 0.12); border: 1px solid var(--sky); color: var(--sky); }
     .b-retired  { background: rgba(148, 163, 184, 0.12); border: 1px solid var(--text-subtle); color: var(--text-muted); }
 
     .version-date {
@@ -501,27 +503,28 @@
     </section>
 
     <!-- WHERE EACH BUILD IS -->
-    <div class="section-label">Live on Google Play — November 2026</div>
+    <div class="section-label">Live on Google Play — December 2026</div>
     <div class="tracks">
       <div class="track t-open">
         <div class="track-name">Open testing</div>
-        <div class="track-version">v1.1.5</div>
+        <div class="track-version">v1.1.6</div>
         <div class="track-note">Live on Google Play in Brazil, India, Indonesia, the Philippines, Romania and Sri Lanka.</div>
       </div>
       <div class="track t-closed">
         <div class="track-name">Closed testing</div>
-        <div class="track-version">v1.1.5</div>
+        <div class="track-version">v1.1.6</div>
         <div class="track-note">Live for closed testing operatives.</div>
       </div>
       <div class="track t-internal">
         <div class="track-name">Internal testing</div>
         <div class="track-version">v1.1.6</div>
-        <div class="track-note">On Google Play internal testing — closed and open testing come next.</div>
+        <div class="track-note">Promoted to closed (23 Nov) and open testing (2 Dec).</div>
       </div>
     </div>
 
     <!-- JUMP BAR -->
     <nav class="jump" aria-label="Jump to version">
+      <a href="#v1-1-7">v1.1.7</a>
       <a href="#v1-1-6">v1.1.6</a>
       <a href="#v1-1-5">v1.1.5</a>
       <a href="#v1-1-4">v1.1.4</a>
@@ -536,17 +539,49 @@
       <a href="#early">v1.0.0–1.0.5</a>
     </nav>
 
+    <!-- v1.1.7 -->
+    <article class="version-card dev" id="v1-1-7">
+      <div class="version-header">
+        <div class="version-title">
+          <h2>v1.1.7</h2>
+          <span class="badge b-dev">In development</span>
+          <div class="release-name">NEXT UPDATE</div>
+        </div>
+        <time class="version-date" datetime="2026-12">DEC 2026</time>
+      </div>
+      <p class="summary">The next update, being built and tested by the team now. Not on Google Play yet — what is listed here can still change before it ships.</p>
+
+      <div class="group-heading h-new">New</div>
+      <ul class="change-list">
+        <li><strong>New levels from your first launch:</strong> the game fetches level updates while it starts — with a PATCHING NODE MAP progress bar — so your runs count on the leaderboard from the first session, not after a restart.</li>
+        <li><strong>Level updates install at a safe moment:</strong> an update that arrives while you play waits until you are back on the map, never in the middle of a level.</li>
+        <li><strong>No more silently lost runs:</strong> if a node was updated while you were playing it, the victory screen tells you, and your replay on the new version is ranked.</li>
+        <li><strong>Sharper neon tile icons</strong> for the Bounce Pad, Timed Gate, Flip-Flop, Fork, EMP Bomb, EMP Field, Symmetric Key and VPN — and a new icon for the Sentry.</li>
+        <li><strong>One look for every screen header</strong>, and every back button clicks.</li>
+      </ul>
+
+      <div class="group-heading h-fix">Fixes</div>
+      <ul class="change-list">
+        <li><strong>Taps land on the right cell</strong> after you move on to the next level with NEXT.</li>
+        <li><strong>Your Decryptor Lab extraction score</strong> on the leaderboard is no longer lost when the game restarts.</li>
+        <li><strong>Polish:</strong> the victory banners no longer get cut off, the home room no longer jumps as it loads, and the tile count in the tray reads cleanly.</li>
+        <li><strong>Updated game engine</strong> for better stability and performance.</li>
+      </ul>
+
+      <p class="summary">More that is still being built is on the <a href="upcoming.html">Upcoming</a> page.</p>
+    </article>
+
     <!-- v1.1.6 -->
-    <article class="version-card internal" id="v1-1-6">
+    <article class="version-card open" id="v1-1-6">
       <div class="version-header">
         <div class="version-title">
           <h2>v1.1.6</h2>
-          <span class="badge b-internal">Internal testing</span>
+          <span class="badge b-open">Open &amp; Closed testing</span>
           <div class="release-name">PROTOCOL 116 : REMOTE SESSION</div>
         </div>
-        <time class="version-date" datetime="2026-11-21">21 NOV 2026</time>
+        <time class="version-date" datetime="2026-12-02">2 DEC 2026</time>
       </div>
-      <p class="summary">Your Handler shows each tutorial move right on the board, plus fixes from open-testing feedback. On Google Play internal testing — closed and open testing come next.</p>
+      <p class="summary">Your Handler shows each tutorial move right on the board, plus fixes from open-testing feedback. Now live on Google Play open &amp; closed testing.</p>
 
       <div class="group-heading h-new">New</div>
       <ul class="change-list">
@@ -567,11 +602,11 @@
     </article>
 
     <!-- v1.1.5 -->
-    <article class="version-card open" id="v1-1-5">
+    <article class="version-card" id="v1-1-5">
       <div class="version-header">
         <div class="version-title">
           <h2>v1.1.5</h2>
-          <span class="badge b-open">Open &amp; Closed testing</span>
+          <span class="badge">Previous release</span>
           <div class="release-name">PROTOCOL: HARDENED UPLINK</div>
         </div>
         <time class="version-date" datetime="2026-11">NOV 2026</time>
