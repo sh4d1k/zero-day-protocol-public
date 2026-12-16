@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Dimensional Salvage Vortex Prototype — Zero Day Protocol R&D Lab</title>
+  <link rel="stylesheet" href="salvage-worms.css">
+  <script defer src="salvage-worms.js"></script>
+
+  <meta name="description" content="Interactive visual R&D sandbox for the Dimensional Salvage Vortex animation in Zero Day Protocol.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/salvage-vortex.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Dimensional Salvage Vortex Prototype — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Interactive visual R&D sandbox for the Dimensional Salvage Vortex animation in Zero Day Protocol.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/salvage-vortex.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body>
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+  <header class="review-header">
+    <a class="brand" href="../lab.html">ZERO-DAY PROTOCOL</a>
+    <nav aria-label="Visual samples">
+      <a class="tab" href="../lab.html">Extraction</a>
+      <a class="tab active" href="salvage-vortex.html" aria-current="page">Salvage worms</a>
+      <a class="tab" href="../lab.html">Merge rewards / admin</a>
+    </nav>
+  </header>
+
+  <main class="review-layout">
+    <section class="device-area" aria-label="Interactive mobile preview">
+      <div class="phone" id="phone">
+        <!-- ==================== LIVE DECRYPTOR LAB SCREEN ==================== -->
+        <div class="lab-screen" id="lab-screen">
+          <header class="app-header">
+            <button class="back-btn" type="button" aria-label="Back to home">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-7-7 7 7 7"/></svg>
+            </button>
+            <div class="header-titles">
+              <small>MODULE: DECRYPTION</small>
+              <h2>STATUS: ONLINE</h2>
+            </div>
+          </header>
+
+          <div class="lab-scroll" id="lab-scroll">
+            <!-- Exact HUD.tsx pill -->
+            <div class="hud-pill" id="hud-pill" aria-label="Operative resources">
+              <span class="hud-item hud-proxies" aria-label="6 of 6 proxies">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                <b>6/6</b>
+              </span>
+              <span class="hud-item hud-dc" id="hud-dc-wrap" aria-label="DarkCoin balance">
+                <span class="sym">Ɖ</span><b id="hud-dc">128,400</b>
+              </span>
+              <span class="hud-item hud-qc" id="hud-qc-wrap" aria-label="Quantum Crystals balance">
+                <span class="sym">⟠</span><b id="hud-qc">120</b>
+              </span>
+              <span class="hud-item hud-cores" aria-label="Data core count">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+                <b id="hud-cores">6</b>
+              </span>
+            </div>
+
+            <!-- Exact MergeBoard.tsx idle slots (real draggable cores!) -->
+            <section class="merge-board" aria-label="Decryption board">
+              <div class="merge-board-head">
+                <h3 class="section-label">DECRYPTION BOARD</h3>
+                <span class="drag-tip" id="drag-tip">DRAG ANY CORE DOWN</span>
+              </div>
+              <div class="board-slots" id="board-slots"></div>
+              <div class="board-actions">
+                <button class="btn-merge full" id="btn-merge" type="button" disabled>START MERGE</button>
+              </div>
+            </section>
+
+            <!-- Exact StashInventory.tsx (4×2 grid with real draggable cores & locked slots) -->
+            <section class="stash-section" aria-label="Stash inventory">
+              <h3 class="section-label">STASH INVENTORY</h3>
+              <div class="stash-grid" id="stash-grid"></div>
+            </section>
+
+            <!-- SalvageHoldList.tsx (appears automatically when a >64 GB core is sent to verification hold) -->
+            <section class="hold-card" id="hold-card" aria-label="Verification hold" hidden>
+              <div class="hold-title">VERIFICATION HOLD</div>
+              <p class="hold-sub">Cores over 64 GB wait here for clearance. Decisions arrive in your inbox.</p>
+              <div id="hold-rows"></div>
+            </section>
+          </div>
+
+          <!-- Exact UI v2 AppFooterNav.tsx -->
+          <nav class="app-footer-nav" id="app-footer-nav" aria-label="App navigation">
+            <button class="nav-tab" type="button" style="--tab-color:#00f3ff">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>DEFENCE</span>
+            </button>
+            <button class="nav-tab active" type="button" style="--tab-color:#60a5fa" aria-current="page">
+              <i class="nav-top-bar" aria-hidden="true"></i>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v7.31L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45L14 9.31V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>
+              <span>LAB</span>
+            </button>
+            <div class="nav-hub-slot">
+              <button class="nav-home-hub" type="button" aria-label="Home">
+                <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M 24 36 C 20 52, 22 72, 50 92 C 78 72, 80 52, 76 36 C 70 20, 30 20, 24 36 Z" stroke-width="2.6"/>
+                  <path d="M 30 38 Q 40 33, 46 39" stroke-width="3"/>
+                  <path d="M 70 38 Q 60 33, 54 39" stroke-width="3"/>
+                  <path d="M 32 46 Q 40 43, 44 48 Q 38 49, 32 46 Z" fill="currentColor" fill-opacity="0.35" stroke-width="2"/>
+                  <path d="M 68 46 Q 60 43, 56 48 Q 62 49, 68 46 Z" fill="currentColor" fill-opacity="0.35" stroke-width="2"/>
+                  <path d="M 50 42 L 50 56 L 47 58 L 53 58" stroke-width="2"/>
+                  <path d="M 50 63 C 44 61, 32 60, 25 53 C 27 63, 38 68, 50 67 C 62 68, 73 63, 75 53 C 68 60, 56 61, 50 63 Z" fill="currentColor" fill-opacity="0.4" stroke-width="2.4"/>
+                  <path d="M 36 71 Q 50 78, 64 71" stroke-width="2.2"/>
+                  <path d="M 48 76 L 52 76 L 50 80 Z" fill="currentColor"/>
+                  <path d="M 50 82 L 50 88" stroke-width="2.8"/>
+                </svg>
+              </button>
+            </div>
+            <button class="nav-tab" type="button" style="--tab-color:#a78bfa">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 5h3M1 9h3m-3 5h3"/></svg>
+              <span>UPGRADES</span>
+            </button>
+            <button class="nav-tab" type="button" style="--tab-color:#facc15">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+              <span>SHOP</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- ==================== 2D DIMENSIONAL VORTEX + TENTACLES + GLASS BUBBLE CANVAS ==================== -->
+        <canvas class="vortex-canvas" id="vortex-canvas" aria-hidden="true"></canvas>
+
+        <!-- Subtle floating payout toast after consumption -->
+        <div class="payout-toast" id="payout-toast" role="status" aria-live="polite"></div>
+
+        <!-- ==================== DECONSTRUCT CONFIRM MODAL (ANCHORED UPPER SO STRUGGLE SHOWS BELOW!) ==================== -->
+        <div class="deconstruct-modal-wrap" id="deconstruct-modal-wrap" aria-hidden="true">
+          <div class="deconstruct-scrim"></div>
+          <div class="deconstruct-card" role="dialog" aria-modal="true" aria-labelledby="dc-modal-title">
+            <div class="dc-top-bar"></div>
+            <div class="dc-protocol-line"><i></i>SEC_PROTOCOL // CORE_DECONSTRUCT</div>
+            <button class="dc-close-x" id="dc-close-x" type="button" aria-label="Abort deconstruct">✕</button>
+
+            <div class="dc-header">
+              <div class="dc-warn-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <h2 id="dc-modal-title">DECONSTRUCT CORE?</h2>
+              <small>DATA EXTRACTION // IRREVERSIBLE</small>
+            </div>
+
+            <div class="dc-quote-box">
+              <div class="dc-core-row">
+                <div class="dc-core-thumb"><canvas id="modal-core-canvas" width="56" height="56"></canvas></div>
+                <div class="dc-core-text">
+                  <strong id="dc-core-name">OMEGA CORE</strong>
+                  <span id="dc-core-size">256 MB</span>
+                </div>
+                <span class="dc-pull-meter" id="dc-pull-meter" title="Vortex pull depth">40%</span>
+              </div>
+
+              <div class="dc-stat-rows" id="dc-stat-rows"></div>
+              <p class="dc-hold-note" id="dc-hold-note" hidden></p>
+            </div>
+
+            <p class="dc-warning-copy" id="dc-warning-copy">
+              This data core will be <strong>destroyed</strong> for its salvage. It cannot be recovered. Proceed with extraction?
+            </p>
+
+            <div class="dc-actions">
+              <button class="dc-btn-abort" id="dc-btn-abort" type="button">ABORT</button>
+              <button class="dc-btn-confirm" id="dc-btn-confirm" type="button">DECONSTRUCT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="review-notes">
+      <h1>Dimensional salvage</h1>
+      <p class="review-sub">2D rift vortex replacing the yellow DATA EXTRACTION bar. Grab any core in the Lab and drag it toward the bottom.</p>
+
+      <div class="review-controls">
+        <div class="live-status">
+          <span class="status-label">Entity state</span>
+          <strong id="entity-state">DORMANT</strong>
+        </div>
+
+        <label for="quick-core">Demo drag helper (no drag needed)</label>
+        <select id="quick-core">
+          <option value="0">16 GB Pure Phi (board · Surge)</option>
+          <option value="1">256 MB Omega (stash · &lt;1GB fast)</option>
+          <option value="2">1 GB Delta (stash · QC odds)</option>
+          <option value="3">4 GB Pure Omega (stash · Surge)</option>
+          <option value="4">64 GB Phi (stash · high DC)</option>
+          <option value="5">128.5 GB Delta (stash · &gt;64G hold)</option>
+        </select>
+
+        <div class="demo-btns">
+          <button id="demo-sniff" class="quiet" type="button">1. Drag &amp; sniff</button>
+          <button id="demo-latch" class="primary" type="button">2. Move close &amp; drop</button>
+        </div>
+
+        <label for="event-mode">Entity random event</label>
+        <select id="event-mode">
+          <option value="auto">Auto / Random (live)</option>
+          <option value="standard">Standard (odd sizes)</option>
+          <option value="titan">Titan Snatch (&lt;1 GB)</option>
+          <option value="fractal">Fractal Hydra Split</option>
+          <option value="abyssal">Abyssal Shadow (0.00001%)</option>
+          <option value="swarm">Micro-Tentacle Swarm</option>
+        </select>
+
+        <label for="qc-roll-mode">Salvage QC preview roll</label>
+        <select id="qc-roll-mode">
+          <option value="real">Use live salvage odds</option>
+          <option value="force-qc">Guarantee QC drop (preview)</option>
+          <option value="force-surge">Guarantee Pure Surge (preview)</option>
+        </select>
+
+        <button id="reset-lab" class="quiet full" type="button">Restore all 6 cores</button>
+
+        <div class="toggles">
+          <label class="check"><input id="fast-tug" type="checkbox"> 4× tug-of-war speed (5s vs 20s)</label>
+          <label class="check"><input id="sound-on" type="checkbox" checked> Sound effects</label>
+          <label class="check"><input id="motion" type="checkbox"> Reduce motion</label>
+        </div>
+      </div>
+
+      <div class="phase-legend">
+        <h3>Entity choreography</h3>
+        <ol id="beat-list">
+          <li data-beat="idle">Idle Lab — vortex hidden</li>
+          <li data-beat="sniff">Drag starts — small gold rift + sealed tips sniff</li>
+          <li data-beat="eye">3 claws splay open → red camera eye tracks core</li>
+          <li data-beat="latch">Void opens purple + odd-sized / fractal arms grip</li>
+          <li data-beat="tug">Drop ≥1GB → 20s pull (40%→70%, jolt 50% loop)</li>
+          <li data-beat="titan">&lt;1GB drop → giant Titan arm snatches instantly</li>
+          <li data-beat="resolve">Abort spits back · Deconstruct shatters &amp; pays</li>
+        </ol>
+      </div>
+
+      <p class="annotation">Payouts follow exact <code>salvageRules.ts</code> math (Omega 1,050 · Delta 1,100 · Phi 1,150 / 256 MB; no QC under 1 GB; hold over 64 GB).</p>
+    </aside>
+  </main>
+</body>
+</html>

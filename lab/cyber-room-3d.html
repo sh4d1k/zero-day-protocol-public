@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Isometric Cyber Room Prototype — Zero Day Protocol R&D Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --bg-royal-top: #1a41b8;
+            --bg-royal-mid: #122d86;
+            --bg-royal-deep: #081542;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 42%, var(--bg-royal-top) 0%, var(--bg-royal-mid) 52%, var(--bg-royal-deep) 100%);
+            color: #f8fafc;
+        }
+
+        body.night-mode {
+            background: radial-gradient(circle at 50% 42%, #0f1e54 0%, #070e2b 55%, #020513 100%);
+        }
+
+        #canvas-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+
+        .font-display {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Glassmorphic UI Panels */
+        .cyber-glass {
+            background: rgba(10, 20, 48, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(96, 165, 250, 0.28);
+            box-shadow: 0 12px 40px rgba(3, 7, 24, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .cyber-glass-drawer {
+            background: linear-gradient(165deg, rgba(11, 23, 54, 0.90) 0%, rgba(7, 14, 34, 0.94) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(96, 165, 250, 0.32);
+            box-shadow: -10px 0 45px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        /* Floating 3D Pins / Labels */
+        .pin-badge {
+            pointer-events: auto;
+            cursor: pointer;
+            transform: translate(-50%, -100%);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, box-shadow 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .pin-badge:hover, .pin-badge.active-pin {
+            transform: translate(-50%, -112%) scale(1.07);
+            z-index: 30;
+        }
+
+        /* Custom Scrollbar inside Drawer */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(96, 165, 250, 0.45);
+            border-radius: 8px;
+        }
+
+        /* Range Slider Styling */
+        input[type="range"].cyber-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 999px;
+            border: 1px solid rgba(250, 204, 21, 0.4);
+            outline: none;
+        }
+        input[type="range"].cyber-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #facc15;
+            box-shadow: 0 0 12px #facc15;
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
+
+        /* Toast Notifications */
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-item {
+            animation: toastSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Subtle Scanline Overlay on UI Cards */
+        .scanline-bg {
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(255, 255, 255, 0.02) 0px,
+                rgba(255, 255, 255, 0.02) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+        }
+    </style>
+
+  <meta name="description" content="Orbit the interactive Three.js 3D Cyber Room prototype that inspired the Zero Day Protocol Android home base.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/cyber-room-3d.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="3D Isometric Cyber Room Prototype — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Orbit the interactive Three.js 3D Cyber Room prototype that inspired the Zero Day Protocol Android home base.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/cyber-room-3d.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body class="relative select-none">
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Floating 3D Object Anchor Labels Layer -->
+    <div id="labels-container" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+
+    <!-- Hover Tooltip Cursor Badge -->
+    <div id="hover-tooltip" class="pointer-events-none fixed z-30 hidden px-3.5 py-2 rounded-xl cyber-glass text-xs font-medium tracking-wide transition-opacity duration-150">
+        <div class="flex items-center gap-2">
+            <span id="tooltip-dot" class="w-2.5 h-2.5 rounded-full animate-pulse"></span>
+            <span id="tooltip-title" class="font-display font-bold text-white uppercase"></span>
+        </div>
+        <div id="tooltip-sub" class="text-[11px] text-blue-200/80 font-mono-tech mt-0.5">Click to open control terminal</div>
+    </div>
+
+    <!-- Toast Notification Stack -->
+    <div id="toast-container" class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2"></div>
+
+    <!-- ==================== TOP HUD BAR ==================== -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Live Telemetry -->
+        <div class="pointer-events-auto cyber-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-4 sm:gap-6">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/30 border border-white/20">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-bold text-sm sm:text-base tracking-wider text-white">ISO-NODE // 04</h1>
+                        <span class="px-1.5 py-0.5 text-[10px] font-mono-tech uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-md">ONLINE</span>
+                    </div>
+                    <p class="text-[11px] text-blue-200/70 hidden sm:block">Interactive 3D Cutaway Command Room</p>
+                </div>
+            </div>
+
+            <div class="h-7 w-px bg-blue-400/20 hidden md:block"></div>
+
+            <!-- Live Resource Counters -->
+            <div class="flex items-center gap-4 sm:gap-6 text-xs font-mono-tech">
+                <div>
+                    <span class="text-blue-300/70 block text-[10px] uppercase">Credits</span>
+                    <div class="flex items-center gap-1 text-amber-300 font-bold text-sm sm:text-base">
+                        <span>⚡</span>
+                        <span id="hud-credits">1,450</span>
+                        <span id="hud-rate" class="text-[10px] text-emerald-400 font-normal">(+18/s)</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-blue-300/70 block text-[10px] uppercase">Compute</span>
+                    <div class="text-emerald-300 font-bold text-sm sm:text-base" id="hud-hashrate">142.8 TH/s</div>
+                </div>
+                <div class="hidden sm:block">
+                    <span class="text-blue-300/70 block text-[10px] uppercase">Power Load</span>
+                    <div class="text-cyan-300 font-bold text-sm sm:text-base" id="hud-power">3.4 kW</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera & Environment Controls -->
+        <div class="pointer-events-auto cyber-glass rounded-2xl p-1.5 flex items-center gap-1.5">
+            <button id="btn-reset-cam" title="Reset Isometric Camera" class="px-3 py-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-blue-500/25 hover:text-white active:scale-95 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span class="hidden sm:inline">Iso View</span>
+            </button>
+
+            <button id="btn-autorotate" title="Toggle Turntable Orbit" class="px-3 py-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-blue-500/25 hover:text-white active:scale-95 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden md:inline">Auto-Orbit</span>
+            </button>
+
+            <button id="btn-pins" title="Toggle 3D Floating Markers" class="px-3 py-2 rounded-xl text-xs font-medium bg-blue-500/25 text-white border border-blue-400/30 active:scale-95 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="hidden md:inline">Labels</span>
+            </button>
+
+            <button id="btn-night" title="Toggle Studio / Cyber Night Lighting" class="px-3 py-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-blue-500/25 hover:text-white active:scale-95 transition flex items-center gap-1.5">
+                <span id="night-icon">🌙</span>
+                <span class="hidden md:inline" id="night-label">Night Mode</span>
+            </button>
+
+            <button id="btn-sfx" title="Toggle UI Sound Effects" class="p-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-blue-500/25 hover:text-white active:scale-95 transition">
+                <span id="sfx-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== RIGHT INTERACTIVE STATION DRAWER ==================== -->
+    <aside id="station-drawer" class="fixed top-20 bottom-20 right-4 z-30 w-[calc(100vw-2rem)] sm:w-[410px] cyber-glass-drawer rounded-3xl p-5 flex flex-col transition-all duration-300 translate-x-[120%] opacity-0 pointer-events-none">
+        <!-- Drawer Header -->
+        <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-blue-400/20">
+            <div class="flex items-center gap-3">
+                <div id="drawer-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg font-bold shadow-inner border border-white/20">
+                    🟢
+                </div>
+                <div>
+                    <div id="drawer-tag" class="text-[10px] font-mono-tech uppercase tracking-widest text-blue-300">STATION // 01</div>
+                    <h2 id="drawer-title" class="font-display font-bold text-base sm:text-lg text-white tracking-wide">SERVER RACK CABINET</h2>
+                </div>
+            </div>
+            <button id="btn-close-drawer" class="p-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600/40 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Dynamic Drawer Content Area -->
+        <div id="drawer-body" class="flex-1 overflow-y-auto custom-scroll py-4 pr-1 space-y-4">
+            <!-- Populated dynamically via JS based on selected 3D station -->
+        </div>
+
+        <!-- Drawer Footer Quick Nav -->
+        <div class="pt-3 border-t border-blue-400/20 flex items-center justify-between text-xs text-blue-200/70">
+            <span class="font-mono-tech text-[11px]">LIVE 3D MESH LINKED</span>
+            <button id="btn-drawer-overview" class="text-cyan-300 hover:text-cyan-200 font-medium underline underline-offset-4">
+                Zoom Out to Full Room
+            </button>
+        </div>
+    </aside>
+
+    <!-- ==================== BOTTOM QUICK-SELECT STATION DOCK ==================== -->
+    <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-2xl px-3 pointer-events-none">
+        <div class="pointer-events-auto cyber-glass rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <button data-station="server" class="dock-btn group px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 hover:bg-emerald-500/15 border border-transparent hover:border-emerald-400/40">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] group-hover:scale-125 transition"></span>
+                <div class="overflow-hidden">
+                    <div class="font-display font-bold text-xs text-white truncate">Server Rack</div>
+                    <div class="font-mono-tech text-[10px] text-emerald-300/80 truncate" id="dock-sub-server">8 Blades Active</div>
+                </div>
+            </button>
+
+            <button data-station="miner" class="dock-btn group px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 hover:bg-amber-500/15 border border-transparent hover:border-amber-400/40">
+                <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24] group-hover:scale-125 transition"></span>
+                <div class="overflow-hidden">
+                    <div class="font-display font-bold text-xs text-white truncate">Miner Tower</div>
+                    <div class="font-mono-tech text-[10px] text-amber-300/80 truncate" id="dock-sub-miner">3 Fans @ 2400 RPM</div>
+                </div>
+            </button>
+
+            <button data-station="cryo" class="dock-btn group px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 hover:bg-cyan-500/15 border border-transparent hover:border-cyan-400/40">
+                <span class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] group-hover:scale-125 transition"></span>
+                <div class="overflow-hidden">
+                    <div class="font-display font-bold text-xs text-white truncate">4x Cryo Tubes</div>
+                    <div class="font-mono-tech text-[10px] text-cyan-300/80 truncate" id="dock-sub-cryo">Synthesizing...</div>
+                </div>
+            </button>
+
+            <button data-station="arcade" class="dock-btn group px-3 py-2.5 rounded-xl text-left transition flex items-center gap-2.5 hover:bg-fuchsia-500/15 border border-transparent hover:border-fuchsia-400/40">
+                <span class="w-3 h-3 rounded-full bg-fuchsia-400 shadow-[0_0_10px_#e879f9] group-hover:scale-125 transition"></span>
+                <div class="overflow-hidden">
+                    <div class="font-display font-bold text-xs text-white truncate">Arcade SHOP</div>
+                    <div class="font-mono-tech text-[10px] text-fuchsia-300/80 truncate" id="dock-sub-arcade">Upgrades Ready</div>
+                </div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MAIN APPLICATION & THREE.JS LOGIC ==================== -->
+    <script>
+        /*************************************************************************
+         * 1. SOUND SYNTHESIZER (Web Audio API - Zero External Assets)
+         *************************************************************************/
+        class CyberAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playHover() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.045);
+                gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.05);
+            }
+            playSelect() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+            playAction(positive = true) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = positive ? 'sine' : 'sawtooth';
+                osc.frequency.setValueAtTime(positive ? 440 : 220, now);
+                osc.frequency.exponentialRampToValueAtTime(positive ? 1120 : 130, now + 0.18);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+        }
+        const sfx = new CyberAudio();
+
+        /*************************************************************************
+         * 2. APPLICATION STATE & TELEMETRY SIMULATION
+         *************************************************************************/
+        const state = {
+            credits: 1450,
+            creditRate: 18,
+            selectedStation: null,
+            hoveredStation: null,
+            showLabels: true,
+            nightMode: false,
+            autoRotate: false,
+
+            // 🟢 Station 1: Server Rack Cabinet
+            server: {
+                overclocked: false,
+                diagnosticsMode: false,
+                uptime: '99.998%',
+                blades: [
+                    { id: 'BLADE-01', name: 'Auth & Neural Router', load: 62, temp: 44, online: true },
+                    { id: 'BLADE-02', name: 'Zero-Knowledge Ledger', load: 78, temp: 49, online: true },
+                    { id: 'BLADE-03', name: 'Cryo Telemetry Sync', load: 54, temp: 41, online: true },
+                    { id: 'BLADE-04', name: 'Deep Mesh Storage A', load: 85, temp: 52, online: true },
+                    { id: 'BLADE-05', name: 'Deep Mesh Storage B', load: 49, temp: 39, online: true },
+                    { id: 'BLADE-06', name: 'Quantum Relay Bridge', load: 91, temp: 56, online: true },
+                    { id: 'BLADE-07', name: 'Firewall Sentinel AI', load: 67, temp: 45, online: true },
+                    { id: 'BLADE-08', name: 'Backup Cold Parity', load: 34, temp: 36, online: true }
+                ]
+            },
+
+            // 🟡 Station 2: Industrial Miner Tower
+            miner: {
+                fanRpm: 2400, // 800 to 4800 RPM
+                hashrate: 142.8,
+                coreTemp: 64.0,
+                unclaimedCredits: 125,
+                boosted: false
+            },
+
+            // 🔵 Station 3: 4 Cryo / Synthesis Tubes
+            cryo: {
+                tubes: [
+                    { id: 1, code: 'TUBE #01', specimen: 'Helix-9 Plasma Core', progress: 74, speed: 1.0, boosted: false, color: '#00e5ff' },
+                    { id: 2, code: 'TUBE #02', specimen: 'Aether Crystal Seed', progress: 42, speed: 0.85, boosted: false, color: '#00d4ff' },
+                    { id: 3, code: 'TUBE #03', specimen: 'Bio-Synth Isotope', progress: 91, speed: 1.15, boosted: false, color: '#38bdf8' },
+                    { id: 4, code: 'TUBE #04', specimen: 'Zero-Point Lattice', progress: 28, speed: 0.95, boosted: false, color: '#00f0ff' }
+                ]
+            },
+
+            // 🌐 Station 4: Arcade "SHOP" Console
+            shop: {
+                items: [
+                    {
+                        id: 'asic_chip',
+                        name: 'Quantum ASIC Firmware',
+                        desc: '+45 TH/s Miner Tower Hashrate & +10 Credits/sec',
+                        cost: 450,
+                        owned: false,
+                        icon: '⚡',
+                        badge: 'MINER UPGRADE'
+                    },
+                    {
+                        id: 'cryo_catalyst',
+                        name: 'Cryo Bio-Catalyst Injectors',
+                        desc: 'Doubles synthesis speed across all 4 Cryo Tubes & turns cores hyper-cyan',
+                        cost: 600,
+                        owned: false,
+                        icon: '🧪',
+                        badge: 'CRYO UPGRADE'
+                    },
+                    {
+                        id: 'liquid_coolant',
+                        name: 'Sub-Zero Liquid Nitrogen Loop',
+                        desc: 'Drops Server & Miner temps by 15°C & adds +12 Credits/sec efficiency',
+                        cost: 800,
+                        owned: false,
+                        icon: '❄️',
+                        badge: 'THERMAL UPGRADE'
+                    },
+                    {
+                        id: 'neon_underglow',
+                        name: 'Isometric Slab Neon Underglow',
+                        desc: 'Installs a glowing cyan/magenta perimeter light strip around the room base',
+                        cost: 500,
+                        owned: false,
+                        icon: '🌈',
+                        badge: 'ROOM COSMETIC'
+                    },
+                    {
+                        id: 'nanoleaf_pulse',
+                        name: 'Nanoleaf Aurora Overdrive',
+                        desc: 'Upgrades the back-wall triangular light panels with animated cyber color waves',
+                        cost: 350,
+                        owned: false,
+                        icon: '🔺',
+                        badge: 'WALL ACCENT'
+                    }
+                ]
+            }
+        };
+
+        const STATION_META = {
+            server: {
+                id: 'server',
+                tag: 'STATION // 01 • LEFT WALL',
+                title: 'SERVER RACK CABINET',
+                shortTitle: '🟢 SERVER RACK',
+                emoji: '🟢',
+                colorHex: '#10b981',
+                threeColor: 0x00ff66,
+                badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+                camTarget: new THREE.Vector3(-3.3, 2.2, 0.2),
+                camOffset: new THREE.Vector3(13, 11, 13),
+                pinPos: new THREE.Vector3(-4.1, 4.7, 0.2)
+            },
+            miner: {
+                id: 'miner',
+                tag: 'STATION // 02 • BACK CORNER',
+                title: 'INDUSTRIAL MINER TOWER',
+                shortTitle: '🟡 MINER TOWER',
+                emoji: '🟡',
+                colorHex: '#facc15',
+                threeColor: 0xffcc00,
+                badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+                camTarget: new THREE.Vector3(-2.6, 2.3, -3.2),
+                camOffset: new THREE.Vector3(13, 11, 13),
+                pinPos: new THREE.Vector3(-2.8, 4.9, -3.3)
+            },
+            cryo: {
+                id: 'cryo',
+                tag: 'STATION // 03 • RIGHT WALL',
+                title: '4 CRYO / SYNTHESIS TUBES',
+                shortTitle: '🔵 4x CRYO TUBES',
+                emoji: '🔵',
+                colorHex: '#00d4ff',
+                threeColor: 0x00d4ff,
+                badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+                camTarget: new THREE.Vector3(1.5, 2.2, -3.2),
+                camOffset: new THREE.Vector3(13, 11, 13),
+                pinPos: new THREE.Vector3(1.5, 4.8, -3.5)
+            },
+            arcade: {
+                id: 'arcade',
+                tag: 'STATION // 04 • FLOOR FRONT-LEFT',
+                title: 'ARCADE "SHOP" CONSOLE',
+                shortTitle: '🌐 SHOP ARCADE',
+                emoji: '🌐',
+                colorHex: '#e879f9',
+                threeColor: 0xe879f9,
+                badgeBg: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/40',
+                camTarget: new THREE.Vector3(-2.8, 1.9, 3.3),
+                camOffset: new THREE.Vector3(13, 11, 13),
+                pinPos: new THREE.Vector3(-2.8, 4.2, 3.3)
+            }
+        };
+
+        /*************************************************************************
+         * 3. THREE.JS SCENE, ISOMETRIC CAMERA & RENDERER SETUP
+         *************************************************************************/
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        // Orthographic Camera for crisp Isometric Diorama perspective (matching reference photo)
+        let frustumSize = 13.5;
+        let aspect = window.innerWidth / window.innerHeight;
+        const camera = new THREE.OrthographicCamera(
+            (frustumSize * aspect) / -2,
+            (frustumSize * aspect) / 2,
+            frustumSize / 2,
+            frustumSize / -2,
+            0.1,
+            1000
+        );
+
+        const DEFAULT_CAM_POS = new THREE.Vector3(18, 15.5, 18);
+        const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 1.8, 0);
+        camera.position.copy(DEFAULT_CAM_POS);
+        camera.lookAt(DEFAULT_CAM_TARGET);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        // OrbitControls with smooth damping & polar limits
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.copy(DEFAULT_CAM_TARGET);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04; // Never clip below floor level
+        controls.minPolarAngle = Math.PI / 8;
+        controls.minZoom = 0.65;
+        controls.maxZoom = 2.8;
+        controls.update();
+
+        // Smooth camera transition targets
+        let desiredCamTarget = DEFAULT_CAM_TARGET.clone();
+        let desiredZoom = 1.0;
+        let isTransitioningCam = false;
+
+        /*************************************************************************
+         * 4. STUDIO & STATION LIGHTING
+         *************************************************************************/
+        const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e3a8a, 0.78);
+        hemiLight.position.set(0, 25, 0);
+        scene.add(hemiLight);
+
+        const mainDirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        mainDirLight.position.set(14, 24, 16);
+        mainDirLight.castShadow = true;
+        mainDirLight.shadow.mapSize.width = 2048;
+        mainDirLight.shadow.mapSize.height = 2048;
+        mainDirLight.shadow.camera.near = 2;
+        mainDirLight.shadow.camera.far = 60;
+        const d = 10;
+        mainDirLight.shadow.camera.left = -d;
+        mainDirLight.shadow.camera.right = d;
+        mainDirLight.shadow.camera.top = d;
+        mainDirLight.shadow.camera.bottom = -d;
+        mainDirLight.shadow.bias = -0.0005;
+        scene.add(mainDirLight);
+
+        // Rim light from back-left to pop the white wall casing
+        const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+        rimLight.position.set(-15, 12, -14);
+        scene.add(rimLight);
+
+        // Localized Station Point Lights
+        const serverLight = new THREE.PointLight(0x00ff66, 1.1, 5.5);
+        serverLight.position.set(-3.5, 2.4, 0.2);
+        scene.add(serverLight);
+
+        const minerLight = new THREE.PointLight(0xffcc00, 1.1, 5.5);
+        minerLight.position.set(-2.6, 2.5, -2.9);
+        scene.add(minerLight);
+
+        const cryoLight = new THREE.PointLight(0x00d4ff, 1.35, 6.5);
+        cryoLight.position.set(1.5, 2.4, -2.9);
+        scene.add(cryoLight);
+
+        const arcadeLight = new THREE.PointLight(0xe879f9, 1.1, 5.0);
+        arcadeLight.position.set(-2.4, 2.2, 3.2);
+        scene.add(arcadeLight);
+
+        /*************************************************************************
+         * 5. PROCEDURAL CANVAS TEXTURES (Floor Wood/Grid, Arcade Screen, Plaques)
+         *************************************************************************/
+        // 5A. Sleek Hardwood + Subtle Tech Grid Floor Texture (matches reference photo's warm floor + sci-fi twist)
+        function createFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 1024;
+            const ctx = c.getContext('2d');
+
+            // Base warm walnut/cedar wood tone
+            ctx.fillStyle = '#7c5846';
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            const planks = 16;
+            const plankH = 1024 / planks;
+
+            for (let i = 0; i < planks; i++) {
+                const y = i * plankH;
+                // Slight plank color variation
+                const shade = (i % 3 === 0) ? '#73503f' : (i % 2 === 0 ? '#845f4c' : '#6c4b3b');
+                ctx.fillStyle = shade;
+                ctx.fillRect(0, y, 1024, plankH - 2);
+
+                // Wood grain streaks
+                ctx.fillStyle = 'rgba(40, 22, 14, 0.12)';
+                for (let g = 0; g < 18; g++) {
+                    const gy = y + Math.random() * (plankH - 4);
+                    const gh = 1 + Math.random() * 2;
+                    ctx.fillRect(0, gy, 1024, gh);
+                }
+
+                // Plank seam line
+                ctx.fillStyle = '#472f24';
+                ctx.fillRect(0, y + plankH - 2, 1024, 2);
+
+                // Vertical plank joints
+                const jointX = ((i * 270) % 900) + 60;
+                ctx.fillRect(jointX, y, 2, plankH);
+            }
+
+            // Subtle futuristic tactical floor grid overlay
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+            ctx.lineWidth = 2;
+            const step = 128;
+            for (let x = 0; x <= 1024; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 1024);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= 1024; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(1024, y);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        // 5B. Animated Arcade "SHOP" Screen CanvasTexture
+        const arcadeScreenCanvas = document.createElement('canvas');
+        arcadeScreenCanvas.width = 512;
+        arcadeScreenCanvas.height = 384;
+        const arcadeCtx = arcadeScreenCanvas.getContext('2d');
+        const arcadeScreenTexture = new THREE.CanvasTexture(arcadeScreenCanvas);
+
+        function updateArcadeScreenTexture(time) {
+            const ctx = arcadeCtx;
+            const w = 512, h = 384;
+
+            // Deep cyber gradient background
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#090d26');
+            grad.addColorStop(0.5, '#171347');
+            grad.addColorStop(1, '#09081a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Animated synthwave perspective grid at bottom
+            ctx.strokeStyle = 'rgba(232, 121, 249, 0.35)';
+            ctx.lineWidth = 2;
+            const horizon = 230;
+            for (let i = -6; i <= 6; i++) {
+                ctx.beginPath();
+                ctx.moveTo(w / 2 + i * 25, horizon);
+                ctx.lineTo(w / 2 + i * 95, h);
+                ctx.stroke();
+            }
+            const offset = (time * 40) % 28;
+            for (let y = horizon; y < h; y += 28) {
+                const py = y + offset * ((y - horizon) / 120);
+                if (py < h) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, py);
+                    ctx.lineTo(w, py);
+                    ctx.stroke();
+                }
+            }
+
+            // Neon Outer Frame
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(14, 14, w - 28, h - 28);
+
+            // Top Header Pill
+            ctx.fillStyle = '#00f0ff';
+            ctx.fillRect(14, 14, w - 28, 42);
+            ctx.fillStyle = '#050816';
+            ctx.font = 'bold 22px "Orbitron", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('★ CYBERNETIC UPGRADE TERMINAL ★', w / 2, 43);
+
+            // Pulsing "SHOP" Main Display Typography
+            const pulse = 1 + Math.sin(time * 4.5) * 0.04;
+            ctx.save();
+            ctx.translate(w / 2, 152);
+            ctx.scale(pulse, pulse);
+
+            // Glow shadow
+            ctx.shadowColor = '#f43f5e';
+            ctx.shadowBlur = 24;
+            ctx.fillStyle = '#ff2a85';
+            ctx.font = '900 96px "Orbitron", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('SHOP', 4, 4);
+
+            ctx.shadowColor = '#00f0ff';
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('SHOP', 0, 0);
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.strokeText('SHOP', 0, 0);
+            ctx.restore();
+
+            // Sub-banner with live user credits
+            ctx.fillStyle = 'rgba(6, 182, 212, 0.22)';
+            ctx.fillRect(76, 192, w - 152, 44);
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(76, 192, w - 152, 44);
+
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 24px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`CREDITS: ⚡ ${Math.floor(state.credits)}`, w / 2, 222);
+
+            // Blinking CTA prompt
+            if (Math.sin(time * 6) > -0.3) {
+                ctx.fillStyle = '#4ade80';
+                ctx.font = 'bold 22px "JetBrains Mono", monospace';
+                ctx.fillText('▶ CLICK CABINET TO BROWSE ◀', w / 2, 315);
+            }
+
+            // CRT Scanlines
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+            for (let y = 0; y < h; y += 4) {
+                ctx.fillRect(0, y, w, 2);
+            }
+
+            arcadeScreenTexture.needsUpdate = true;
+        }
+
+        // 5C. Miner Tower Telemetry Screen Texture
+        const minerScreenCanvas = document.createElement('canvas');
+        minerScreenCanvas.width = 256;
+        minerScreenCanvas.height = 128;
+        const minerScreenCtx = minerScreenCanvas.getContext('2d');
+        const minerScreenTexture = new THREE.CanvasTexture(minerScreenCanvas);
+
+        function updateMinerScreenTexture() {
+            const ctx = minerScreenCtx;
+            ctx.fillStyle = '#0c1017';
+            ctx.fillRect(0, 0, 256, 128);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(6, 6, 244, 116);
+
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 22px monospace';
+            ctx.fillText(`HASH: ${state.miner.hashrate.toFixed(1)} TH/s`, 18, 42);
+
+            ctx.fillStyle = state.miner.coreTemp > 72 ? '#ef4444' : '#34d399';
+            ctx.font = 'bold 20px monospace';
+            ctx.fillText(`TEMP: ${state.miner.coreTemp.toFixed(1)} °C`, 18, 74);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText(`RPM : ${state.miner.fanRpm}`, 18, 104);
+            minerScreenTexture.needsUpdate = true;
+        }
+        updateMinerScreenTexture();
+
+        // 5D. Floor Border Extruded-Style 3D Text Plaque Texture (matches reference photo's floor edge labels)
+        function createBorderTextTexture(text) {
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 1024, 128);
+            ctx.font = '900 68px "Orbitron", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.fillText(text, 516, 70);
+            ctx.fillStyle = '#dbeafe';
+            ctx.fillText(text, 512, 64);
+            return new THREE.CanvasTexture(c);
+        }
+
+        /*************************************************************************
+         * 6. BUILD ISOMETRIC CUTAWAY ROOM ARCHITECTURE
+         *************************************************************************/
+        const roomGroup = new THREE.Group();
+        scene.add(roomGroup);
+
+        // Shadow catcher studio ground plane underneath the room slab
+        const studioFloorGeo = new THREE.PlaneGeometry(60, 60);
+        const studioFloorMat = new THREE.ShadowMaterial({ opacity: 0.34 });
+        const studioFloor = new THREE.Mesh(studioFloorGeo, studioFloorMat);
+        studioFloor.rotation.x = -Math.PI / 2;
+        studioFloor.position.y = -0.46;
+        studioFloor.receiveShadow = true;
+        scene.add(studioFloor);
+
+        // Outer white/light-blue bevel floor casing (matches reference cutaway border)
+        const floorOuterGeo = new THREE.BoxGeometry(10.35, 0.44, 10.35);
+        const outerTrimMat = new THREE.MeshStandardMaterial({
+            color: 0xeff6ff,
+            roughness: 0.35,
+            metalness: 0.05
+        });
+        const floorOuter = new THREE.Mesh(floorOuterGeo, outerTrimMat);
+        floorOuter.position.set(-0.1, -0.22, -0.1);
+        floorOuter.receiveShadow = true;
+        floorOuter.castShadow = true;
+        roomGroup.add(floorOuter);
+
+        // Inner Wood/Tech Floor Surface
+        const floorInnerGeo = new THREE.BoxGeometry(9.9, 0.1, 9.9);
+        const floorInnerMat = new THREE.MeshStandardMaterial({
+            map: createFloorTexture(),
+            roughness: 0.42,
+            metalness: 0.08
+        });
+        const floorInner = new THREE.Mesh(floorInnerGeo, floorInnerMat);
+        floorInner.position.set(0.05, 0.01, 0.05);
+        floorInner.receiveShadow = true;
+        roomGroup.add(floorInner);
+
+        // Left Wall (-X side): White outer shell + soft cool-blue inner wall (matches reference left wall)
+        const wallHeight = 6.2;
+        const leftWallOuter = new THREE.Mesh(
+            new THREE.BoxGeometry(0.36, wallHeight, 10.35),
+            outerTrimMat
+        );
+        leftWallOuter.position.set(-5.1, wallHeight / 2 - 0.02, -0.1);
+        leftWallOuter.castShadow = true;
+        leftWallOuter.receiveShadow = true;
+        roomGroup.add(leftWallOuter);
+
+        const leftWallInnerMat = new THREE.MeshStandardMaterial({
+            color: 0x9ab3d6,
+            roughness: 0.55,
+            metalness: 0.05
+        });
+        const leftWallInner = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, wallHeight - 0.1, 9.95),
+            leftWallInnerMat
+        );
+        leftWallInner.position.set(-4.9, wallHeight / 2, 0.06);
+        leftWallInner.receiveShadow = true;
+        roomGroup.add(leftWallInner);
+
+        // Right/Back Wall (-Z side): White outer shell + signature sky-blue inner wall (matches reference right wall!)
+        const rightWallOuter = new THREE.Mesh(
+            new THREE.BoxGeometry(10.35, wallHeight, 0.36),
+            outerTrimMat
+        );
+        rightWallOuter.position.set(-0.1, wallHeight / 2 - 0.02, -5.1);
+        rightWallOuter.castShadow = true;
+        rightWallOuter.receiveShadow = true;
+        roomGroup.add(rightWallOuter);
+
+        const rightWallInnerMat = new THREE.MeshStandardMaterial({
+            color: 0x4b9cd3,
+            roughness: 0.48,
+            metalness: 0.08
+        });
+        const rightWallInner = new THREE.Mesh(
+            new THREE.BoxGeometry(9.95, wallHeight - 0.1, 0.08),
+            rightWallInnerMat
+        );
+        rightWallInner.position.set(0.06, wallHeight / 2, -4.9);
+        rightWallInner.receiveShadow = true;
+        roomGroup.add(rightWallInner);
+
+        // Crisp White Baseboards along both interior walls
+        const baseboardLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 9.95), outerTrimMat);
+        baseboardLeft.position.set(-4.84, 0.12, 0.06);
+        roomGroup.add(baseboardLeft);
+
+        const baseboardRight = new THREE.Mesh(new THREE.BoxGeometry(9.95, 0.18, 0.08), outerTrimMat);
+        baseboardRight.position.set(0.06, 0.12, -4.84);
+        roomGroup.add(baseboardRight);
+
+        // Architectural Recessed Tech Window on Left Wall (homage to reference blinds/windows)
+        function createTechWindow(zPos) {
+            const winGroup = new THREE.Group();
+            // Frame
+            const frame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 1.85, 1.35),
+                outerTrimMat
+            );
+            winGroup.add(frame);
+            // Night sky glass pane
+            const glass = new THREE.Mesh(
+                new THREE.BoxGeometry(0.16, 1.55, 1.15),
+                new THREE.MeshStandardMaterial({
+                    color: 0x091945,
+                    emissive: 0x1d4ed8,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.1,
+                    metalness: 0.8
+                })
+            );
+            winGroup.add(glass);
+            // Upper venetian blind slats (matching the reference photo's white blinds!)
+            for (let i = 0; i < 6; i++) {
+                const slat = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.22, 0.09, 1.28),
+                    outerTrimMat
+                );
+                slat.position.set(0.04, 0.72 - i * 0.12, 0);
+                slat.rotation.z = 0.15;
+                winGroup.add(slat);
+            }
+            winGroup.position.set(-4.84, 3.95, zPos);
+            roomGroup.add(winGroup);
+        }
+        createTechWindow(-2.2);
+        createTechWindow(2.5);
+
+        // Iconic Glowing Triangular Nanoleaf Light Cluster on Right/Back Wall (directly inspired by reference photo!)
+        const nanoleafMeshes = [];
+        function createNanoleafCluster() {
+            const cluster = new THREE.Group();
+            const triShape = new THREE.Shape();
+            const s = 0.42;
+            triShape.moveTo(0, s);
+            triShape.lineTo(-s * 0.866, -s * 0.5);
+            triShape.lineTo(s * 0.866, -s * 0.5);
+            triShape.closePath();
+
+            const extrudeSettings = { depth: 0.05, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.015, bevelThickness: 0.015 };
+            const triGeo = new THREE.ExtrudeGeometry(triShape, extrudeSettings);
+
+            const layout = [
+                { x: -0.72, y: 0.65, inv: false, color: 0x00d4ff },
+                { x: -0.36, y: 0.65, inv: true,  color: 0xffffff },
+                { x: 0.0,   y: 0.65, inv: false, color: 0x38bdf8 },
+                { x: -0.36, y: 0.02, inv: false, color: 0xffffff },
+                { x: 0.0,   y: 0.02, inv: true,  color: 0x00d4ff },
+                { x: 0.36,  y: 0.02, inv: false, color: 0xffffff },
+                { x: 0.72,  y: 0.02, inv: true,  color: 0x0284c7 },
+                { x: 0.0,   y: -0.61, inv: false, color: 0x00d4ff },
+                { x: 0.36,  y: -0.61, inv: true,  color: 0xffffff }
+            ];
+
+            layout.forEach((item, idx) => {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: item.color,
+                    emissive: item.color,
+                    emissiveIntensity: item.color === 0xffffff ? 0.95 : 0.75,
+                    roughness: 0.2
+                });
+                const mesh = new THREE.Mesh(triGeo, mat);
+                mesh.position.set(item.x, item.y, 0);
+                if (item.inv) mesh.rotation.z = Math.PI;
+                mesh.userData.baseColor = new THREE.Color(item.color);
+                mesh.userData.idx = idx;
+                cluster.add(mesh);
+                nanoleafMeshes.push(mesh);
+            });
+
+            cluster.position.set(-1.35, 4.55, -4.85);
+            roomGroup.add(cluster);
+        }
+        createNanoleafCluster();
+
+        // Optional Room Upgrade: Perimeter Neon Underglow Strip (unlocked in Shop!)
+        const neonUnderglowGroup = new THREE.Group();
+        const underglowMat = new THREE.MeshStandardMaterial({
+            color: 0x00f0ff,
+            emissive: 0x00f0ff,
+            emissiveIntensity: 2.2,
+            roughness: 0.1
+        });
+        const stripFrontLeft = new THREE.Mesh(new THREE.BoxGeometry(10.42, 0.09, 0.09), underglowMat);
+        stripFrontLeft.position.set(-0.1, -0.38, 5.1);
+        const stripFrontRight = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 10.42), underglowMat);
+        stripFrontRight.position.set(5.1, -0.38, -0.1);
+        neonUnderglowGroup.add(stripFrontLeft, stripFrontRight);
+        neonUnderglowGroup.visible = false;
+        roomGroup.add(neonUnderglowGroup);
+
+        // Floor Edge Diorama Badges (matches reference photo's extruded floor text along front edges!)
+        const badgeLeftPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.6, 0.7),
+            new THREE.MeshBasicMaterial({ map: createBorderTextTexture('ISO // CYBER LAB'), transparent: true })
+        );
+        badgeLeftPlane.rotation.x = -Math.PI / 2;
+        badgeLeftPlane.position.set(-0.2, -0.43, 5.75);
+        roomGroup.add(badgeLeftPlane);
+
+        const badgeRightPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.6, 0.7),
+            new THREE.MeshBasicMaterial({ map: createBorderTextTexture('NODE // TERMINAL'), transparent: true })
+        );
+        badgeRightPlane.rotation.x = -Math.PI / 2;
+        badgeRightPlane.rotation.z = Math.PI / 2;
+        badgeRightPlane.position.set(5.75, -0.43, -0.2);
+        roomGroup.add(badgeRightPlane);
+
+        /*************************************************************************
+         * 7. BUILD THE 4 INTERACTIVE 3D EQUIPMENT STATIONS
+         *************************************************************************/
+        const interactableGroups = [];
+        const stationObjects = {};
+
+        // Shared Helper: Floor Selection Halo Pad under each station
+        function createSelectionPad(w, d, hexColor) {
+            const group = new THREE.Group();
+            const borderGeo = new THREE.BoxGeometry(w, 0.03, d);
+            const borderMat = new THREE.MeshStandardMaterial({
+                color: hexColor,
+                emissive: hexColor,
+                emissiveIntensity: 0.35,
+                transparent: true,
+                opacity: 0.45
+            });
+            const pad = new THREE.Mesh(borderGeo, borderMat);
+            pad.position.y = 0.065;
+            group.add(pad);
+            return { group, mat: borderMat };
+        }
+
+        // =======================================================================
+        // 🟢 STATION 1: SERVER RACK CABINET (Left Wall)
+        // =======================================================================
+        const serverGroup = new THREE.Group();
+        serverGroup.position.set(-4.15, 0.06, 0.2);
+        serverGroup.userData = { stationId: 'server' };
+        roomGroup.add(serverGroup);
+        interactableGroups.push(serverGroup);
+
+        const serverPad = createSelectionPad(1.55, 2.35, 0x00ff66);
+        serverGroup.add(serverPad.group);
+
+        // Matte Dark Gunmetal Outer Cabinet Enclosure
+        const rackCabinetMat = new THREE.MeshStandardMaterial({
+            color: 0x161b26,
+            roughness: 0.35,
+            metalness: 0.75
+        });
+        const rackFrameMat = new THREE.MeshStandardMaterial({
+            color: 0x263042,
+            roughness: 0.28,
+            metalness: 0.8
+        });
+
+        // Main Cabinet Shell
+        const rackBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 3.85, 1.95), rackCabinetMat);
+        rackBody.position.set(0, 1.95, 0);
+        rackBody.castShadow = true;
+        rackBody.receiveShadow = true;
+        serverGroup.add(rackBody);
+
+        // Top Cooling Manifold & Exhaust Fans
+        const rackTopCap = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.16, 2.05), rackFrameMat);
+        rackTopCap.position.set(0, 3.92, 0);
+        rackTopCap.castShadow = true;
+        serverGroup.add(rackTopCap);
+
+        // Green Vertical Accent Pillars on Front Face
+        const greenAccentMat = new THREE.MeshStandardMaterial({
+            color: 0x00ff66,
+            emissive: 0x00ff66,
+            emissiveIntensity: 0.85
+        });
+        const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.55, 0.06), greenAccentMat);
+        leftRail.position.set(0.6, 1.95, -0.92);
+        const rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.55, 0.06), greenAccentMat);
+        rightRail.position.set(0.6, 1.95, 0.92);
+        serverGroup.add(leftRail, rightRail);
+
+        // 8 Stacked Enterprise Server Blades with Animated Blinking Green LEDs
+        const serverLeds = [];
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.4, metalness: 0.6 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.25, metalness: 0.9 });
+
+        for (let b = 0; b < 8; b++) {
+            const by = 0.48 + b * 0.41;
+            const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.33, 1.72), bladeMat);
+            bladeMesh.position.set(0.56, by, 0);
+            serverGroup.add(bladeMesh);
+
+            // Silver Pull Handles on each side of blade
+            const hLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), handleMat);
+            hLeft.position.set(0.63, by, -0.76);
+            const hRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), handleMat);
+            hRight.position.set(0.63, by, 0.76);
+            serverGroup.add(hLeft, hRight);
+
+            // Row of 6 Blinking LED Indicators per Server Blade
+            for (let l = 0; l < 6; l++) {
+                const isWarn = (b === 5 && l === 5);
+                const ledMat = new THREE.MeshStandardMaterial({
+                    color: isWarn ? 0xfacc15 : 0x00ff66,
+                    emissive: isWarn ? 0xfacc15 : 0x00ff66,
+                    emissiveIntensity: 1.2
+                });
+                const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.09), ledMat);
+                led.position.set(0.63, by + 0.06, -0.52 + l * 0.18);
+                led.userData = {
+                    bladeIndex: b,
+                    ledIndex: l,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 3 + Math.random() * 6
+                };
+                serverGroup.add(led);
+                serverLeds.push(led);
+            }
+        }
+
+        stationObjects.server = {
+            group: serverGroup,
+            padMat: serverPad.mat,
+            leds: serverLeds,
+            railMat: greenAccentMat
+        };
+
+        // =======================================================================
+        // 🟡 STATION 2: INDUSTRIAL MINER TOWER SERVER (Back Corner)
+        // =======================================================================
+        const minerGroup = new THREE.Group();
+        minerGroup.position.set(-2.75, 0.06, -3.55);
+        minerGroup.userData = { stationId: 'miner' };
+        roomGroup.add(minerGroup);
+        interactableGroups.push(minerGroup);
+
+        const minerPad = createSelectionPad(2.2, 2.0, 0xffcc00);
+        minerGroup.add(minerPad.group);
+
+        const minerChassisMat = new THREE.MeshStandardMaterial({
+            color: 0x1e2430,
+            roughness: 0.38,
+            metalness: 0.78
+        });
+        const hazardYellowMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            roughness: 0.3,
+            metalness: 0.35
+        });
+        const yellowGlowMat = new THREE.MeshStandardMaterial({
+            color: 0xffcc00,
+            emissive: 0xffb700,
+            emissiveIntensity: 1.1
+        });
+
+        // Heavy Core Tower Block
+        const minerCore = new THREE.Mesh(new THREE.BoxGeometry(1.55, 4.1, 1.38), minerChassisMat);
+        minerCore.position.set(0, 2.1, 0);
+        minerCore.castShadow = true;
+        minerCore.receiveShadow = true;
+        minerGroup.add(minerCore);
+
+        // Industrial Hazard-Yellow Exoskeleton Roll-Cage Pillars
+        const pillarPositions = [
+            [-0.82, -0.72], [0.82, -0.72], [-0.82, 0.72], [0.82, 0.72]
+        ];
+        pillarPositions.forEach(([px, pz]) => {
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.28, 0.14), hazardYellowMat);
+            pillar.position.set(px, 2.14, pz);
+            pillar.castShadow = true;
+            minerGroup.add(pillar);
+        });
+
+        // Top & Bottom Yellow Crossbars
+        const topCross = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.16, 1.62), hazardYellowMat);
+        topCross.position.set(0, 4.22, 0);
+        minerGroup.add(topCross);
+
+        // Side Metallic Heatsink Fins
+        for (let f = 0; f < 10; f++) {
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.08, 0.95), rackFrameMat);
+            fin.position.set(0, 0.55 + f * 0.34, 0);
+            minerGroup.add(fin);
+        }
+
+        // 3 Stacked Rotating Cooling Fan Rings + Blades on Front (+Z) Face
+        const minerFans = [];
+        const fanRingGeo = new THREE.TorusGeometry(0.39, 0.045, 12, 32);
+        for (let i = 0; i < 3; i++) {
+            const fy = 1.05 + i * 0.98;
+            // Glowing Yellow Shroud Ring
+            const ring = new THREE.Mesh(fanRingGeo, yellowGlowMat);
+            ring.position.set(0, fy, 0.72);
+            minerGroup.add(ring);
+
+            // Rotating Fan Rotor Hub + 6 Blades
+            const rotorGroup = new THREE.Group();
+            rotorGroup.position.set(0, fy, 0.70);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), hazardYellowMat);
+            hub.rotation.x = Math.PI / 2;
+            rotorGroup.add(hub);
+
+            for (let b = 0; b < 6; b++) {
+                const blade = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.32, 0.08, 0.02),
+                    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 })
+                );
+                const angle = (b / 6) * Math.PI * 2;
+                blade.position.set(Math.cos(angle) * 0.18, Math.sin(angle) * 0.18, 0);
+                blade.rotation.z = angle + 0.35;
+                rotorGroup.add(blade);
+            }
+            minerGroup.add(rotorGroup);
+            minerFans.push(rotorGroup);
+        }
+
+        // Live Telemetry Screen on Upper Front of Miner Tower
+        const minerScreenMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.95, 0.46),
+            new THREE.MeshBasicMaterial({ map: minerScreenTexture })
+        );
+        minerScreenMesh.position.set(0, 3.82, 0.71);
+        minerGroup.add(minerScreenMesh);
+
+        // Top Amber Status Beacon
+        const beaconMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.26, 16), yellowGlowMat);
+        beaconMesh.position.set(0.48, 4.42, 0.35);
+        minerGroup.add(beaconMesh);
+
+        stationObjects.miner = {
+            group: minerGroup,
+            padMat: minerPad.mat,
+            fans: minerFans,
+            glowMat: yellowGlowMat,
+            beacon: beaconMesh
+        };
+
+        // =======================================================================
+        // 🔵 STATION 3: 4 CRYO / SYNTHESIS TUBES (Right Wall)
+        // =======================================================================
+        const cryoGroup = new THREE.Group();
+        cryoGroup.position.set(1.65, 0.06, -3.55);
+        cryoGroup.userData = { stationId: 'cryo' };
+        roomGroup.add(cryoGroup);
+        interactableGroups.push(cryoGroup);
+
+        const cryoPad = createSelectionPad(5.45, 2.0, 0x00d4ff);
+        cryoGroup.add(cryoPad.group);
+
+        // Shared Heavy Metallic Manifold Platform
+        const manifoldBase = new THREE.Mesh(
+            new THREE.BoxGeometry(5.15, 0.32, 1.55),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.8 })
+        );
+        manifoldBase.position.set(0, 0.16, 0);
+        manifoldBase.castShadow = true;
+        manifoldBase.receiveShadow = true;
+        cryoGroup.add(manifoldBase);
+
+        // Overhead Connecting Pipe Manifold Bridge
+        const topBridge = new THREE.Mesh(
+            new THREE.BoxGeometry(4.85, 0.22, 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.85 })
+        );
+        topBridge.position.set(0, 3.92, -0.15);
+        topBridge.castShadow = true;
+        cryoGroup.add(topBridge);
+
+        // Create 4 Distinct Cylindrical Cryo/Synthesis Chambers
+        const cryoTubes3D = [];
+        const tubeXOffsets = [-1.8, -0.6, 0.6, 1.8];
+
+        tubeXOffsets.forEach((tx, idx) => {
+            const singleTube = new THREE.Group();
+            singleTube.position.set(tx, 0.32, 0);
+
+            // Pedestal Base Ring
+            const baseCyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.48, 0.54, 0.36, 24),
+                rackFrameMat
+            );
+            baseCyl.position.y = 0.18;
+            baseCyl.castShadow = true;
+            singleTube.add(baseCyl);
+
+            // Glowing Bottom Internal Emitter Disc
+            const emitterMat = new THREE.MeshStandardMaterial({
+                color: 0x00e5ff,
+                emissive: 0x00d4ff,
+                emissiveIntensity: 1.5
+            });
+            const emitterDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.05, 24), emitterMat);
+            emitterDisc.position.y = 0.38;
+            singleTube.add(emitterDisc);
+
+            // Top Cap Assembly
+            const topCap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.52, 0.48, 0.38, 24),
+                rackFrameMat
+            );
+            topCap.position.y = 3.25;
+            topCap.castShadow = true;
+            singleTube.add(topCap);
+
+            // Translucent Glowing Blue Glass Cylinder
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.38,
+                transparent: true,
+                opacity: 0.44,
+                roughness: 0.08,
+                metalness: 0.1,
+                transmission: 0.55
+            });
+            const glassCyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.43, 0.43, 2.75, 24, 1, true),
+                glassMat
+            );
+            glassCyl.position.y = 1.72;
+            singleTube.add(glassCyl);
+
+            // Internal Floating Crystalline Energy Core (Octahedron + Orbiting Ring)
+            const coreGroup = new THREE.Group();
+            coreGroup.position.y = 1.72;
+
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: 0xe0f2fe,
+                emissive: 0x00f0ff,
+                emissiveIntensity: 1.6,
+                roughness: 0.15,
+                metalness: 0.3
+            });
+            const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), coreMat);
+            coreGroup.add(crystal);
+
+            const haloRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.30, 0.018, 8, 24),
+                emitterMat
+            );
+            haloRing.rotation.x = Math.PI / 3;
+            coreGroup.add(haloRing);
+            singleTube.add(coreGroup);
+
+            // Rising Energy Bubbles inside the Tube
+            const bubbles = [];
+            const bubbleGeo = new THREE.SphereGeometry(0.032, 8, 8);
+            for (let b = 0; b < 7; b++) {
+                const bMesh = new THREE.Mesh(bubbleGeo, emitterMat);
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 0.08 + Math.random() * 0.24;
+                bMesh.position.set(
+                    Math.cos(angle) * rad,
+                    0.5 + Math.random() * 2.4,
+                    Math.sin(angle) * rad
+                );
+                bMesh.userData = { speed: 0.5 + Math.random() * 0.8 };
+                singleTube.add(bMesh);
+                bubbles.push(bMesh);
+            }
+
+            cryoGroup.add(singleTube);
+            cryoTubes3D.push({
+                group: singleTube,
+                coreGroup,
+                crystal,
+                haloRing,
+                glassMat,
+                emitterMat,
+                coreMat,
+                bubbles,
+                phase: idx * 1.3
+            });
+        });
+
+        stationObjects.cryo = {
+            group: cryoGroup,
+            padMat: cryoPad.mat,
+            tubes: cryoTubes3D
+        };
+
+        // =======================================================================
+        // 🌐 STATION 4: ARCADE GAMING CONSOLE WITH "SHOP" SCREEN (Front-Left Floor)
+        // =======================================================================
+        const arcadeGroup = new THREE.Group();
+        arcadeGroup.position.set(-2.85, 0.06, 3.25);
+        arcadeGroup.rotation.y = Math.PI / 4; // Angled cleanly toward the isometric viewer!
+        arcadeGroup.userData = { stationId: 'arcade' };
+        roomGroup.add(arcadeGroup);
+        interactableGroups.push(arcadeGroup);
+
+        const arcadePad = createSelectionPad(1.85, 1.85, 0xe879f9);
+        arcadeGroup.add(arcadePad.group);
+
+        const cabBodyMat = new THREE.MeshStandardMaterial({
+            color: 0x15192b,
+            roughness: 0.32,
+            metalness: 0.65
+        });
+        const neonMagentaMat = new THREE.MeshStandardMaterial({
+            color: 0xf43f5e,
+            emissive: 0xe879f9,
+            emissiveIntensity: 1.25
+        });
+        const neonCyanMat = new THREE.MeshStandardMaterial({
+            color: 0x00f0ff,
+            emissive: 0x00f0ff,
+            emissiveIntensity: 1.25
+        });
+
+        // Lower Base Cabinet Box
+        const cabBase = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.45, 1.12), cabBodyMat);
+        cabBase.position.set(0, 0.725, 0);
+        cabBase.castShadow = true;
+        cabBase.receiveShadow = true;
+        arcadeGroup.add(cabBase);
+
+        // Upper Screen Housing
+        const cabUpper = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.35, 0.92), cabBodyMat);
+        cabUpper.position.set(0, 2.05, -0.08);
+        cabUpper.castShadow = true;
+        arcadeGroup.add(cabUpper);
+
+        // Glowing Top Marquee Header Box
+        const marqueeBox = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.36, 1.08), cabBodyMat);
+        marqueeBox.position.set(0, 2.85, 0.02);
+        marqueeBox.castShadow = true;
+        arcadeGroup.add(marqueeBox);
+
+        const marqueeLight = new THREE.Mesh(
+            new THREE.BoxGeometry(1.18, 0.26, 0.05),
+            neonMagentaMat
+        );
+        marqueeLight.position.set(0, 2.85, 0.56);
+        arcadeGroup.add(marqueeLight);
+
+        // Neon Side Trim Strips
+        const sideTrimLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.95, 1.16), neonCyanMat);
+        sideTrimLeft.position.set(-0.64, 1.5, 0);
+        const sideTrimRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.95, 1.16), neonCyanMat);
+        sideTrimRight.position.set(0.64, 1.5, 0);
+        arcadeGroup.add(sideTrimLeft, sideTrimRight);
+
+        // Control Deck Ledge
+        const controlDeck = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.16, 0.58), rackFrameMat);
+        controlDeck.position.set(0, 1.45, 0.42);
+        controlDeck.rotation.x = 0.18;
+        arcadeGroup.add(controlDeck);
+
+        // 3D Joystick (Shaft + Red/Magenta Glowing Ball Top)
+        const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 12), handleMat);
+        stickShaft.position.set(-0.32, 1.60, 0.45);
+        arcadeGroup.add(stickShaft);
+
+        const stickBall = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), neonMagentaMat);
+        stickBall.position.set(-0.32, 1.72, 0.45);
+        arcadeGroup.add(stickBall);
+
+        // 6 Glowing Arcade Buttons on Control Deck
+        const btnColors = [0x00f0ff, 0x00ff66, 0xfacc15, 0xe879f9, 0x38bdf8, 0xf43f5e];
+        for (let b = 0; b < 6; b++) {
+            const row = Math.floor(b / 3);
+            const col = b % 3;
+            const bMat = new THREE.MeshStandardMaterial({
+                color: btnColors[b],
+                emissive: btnColors[b],
+                emissiveIntensity: 1.1
+            });
+            const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14), bMat);
+            btn.position.set(0.05 + col * 0.16, 1.54 - row * 0.02, 0.36 + row * 0.13);
+            btn.rotation.x = 0.18;
+            arcadeGroup.add(btn);
+        }
+
+        // Glowing Coin Slots on Lower Front
+        const coinSlot1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.04), neonMagentaMat);
+        coinSlot1.position.set(-0.18, 0.78, 0.56);
+        const coinSlot2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.04), neonMagentaMat);
+        coinSlot2.position.set(0.18, 0.78, 0.56);
+        arcadeGroup.add(coinSlot1, coinSlot2);
+
+        // High-Contrast Animated "SHOP" CRT/LCD Screen
+        const arcadeScreenMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.08, 0.84),
+            new THREE.MeshBasicMaterial({ map: arcadeScreenTexture })
+        );
+        arcadeScreenMesh.position.set(0, 2.08, 0.41);
+        arcadeScreenMesh.rotation.x = -0.14;
+        arcadeGroup.add(arcadeScreenMesh);
+
+        stationObjects.arcade = {
+            group: arcadeGroup,
+            padMat: arcadePad.mat,
+            screenMesh: arcadeScreenMesh,
+            stickBall: stickBall
+        };
+
+        /*************************************************************************
+         * 8. FLOATING 2D HTML PIN LABELS TRACKING 3D POSITIONS
+         *************************************************************************/
+        const labelsContainer = document.getElementById('labels-container');
+        const pinElements = {};
+
+        Object.values(STATION_META).forEach(meta => {
+            const el = document.createElement('div');
+            el.className = `pin-badge absolute px-3 py-1.5 rounded-full cyber-glass border flex items-center gap-2 text-xs font-display font-bold tracking-wider shadow-lg ${meta.badgeBg}`;
+            el.innerHTML = `
+                <span>${meta.emoji}</span>
+                <span>${meta.shortTitle.replace(/^[^\s]+\s/, '')}</span>
+            `;
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectStation(meta.id);
+            });
+            el.addEventListener('mouseenter', () => sfx.playHover());
+            labelsContainer.appendChild(el);
+            pinElements[meta.id] = el;
+        });
+
+        function updateFloatingPins() {
+            if (!state.showLabels) {
+                labelsContainer.style.display = 'none';
+                return;
+            }
+            labelsContainer.style.display = 'block';
+
+            Object.values(STATION_META).forEach(meta => {
+                const el = pinElements[meta.id];
+                const worldPos = meta.pinPos.clone();
+                worldPos.project(camera);
+
+                const x = (worldPos.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(worldPos.y * 0.5) + 0.5) * window.innerHeight;
+
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+
+                if (state.selectedStation === meta.id || state.hoveredStation === meta.id) {
+                    el.classList.add('active-pin', 'ring-2', 'ring-white/80');
+                } else {
+                    el.classList.remove('active-pin', 'ring-2', 'ring-white/80');
+                }
+            });
+        }
+
+        /*************************************************************************
+         * 9. RAYCASTING (HOVER & CLICK INTERACTION ON 3D STATIONS)
+         *************************************************************************/
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const hoverTooltip = document.getElementById('hover-tooltip');
+        const tooltipDot = document.getElementById('tooltip-dot');
+        const tooltipTitle = document.getElementById('tooltip-title');
+
+        let pointerDownPos = { x: 0, y: 0 };
+
+        function getStationIdFromIntersection(intersectObj) {
+            let curr = intersectObj;
+            while (curr) {
+                if (curr.userData && curr.userData.stationId) {
+                    return curr.userData.stationId;
+                }
+                curr = curr.parent;
+            }
+            return null;
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            // Do not raycast if hovering over UI overlays
+            if (e.target !== renderer.domElement) {
+                setHoveredStation(null);
+                hoverTooltip.classList.add('hidden');
+                return;
+            }
+
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactableGroups, true);
+
+            if (intersects.length > 0) {
+                const stId = getStationIdFromIntersection(intersects[0].object);
+                if (stId) {
+                    setHoveredStation(stId);
+                    const meta = STATION_META[stId];
+                    hoverTooltip.classList.remove('hidden');
+                    hoverTooltip.style.left = `${Math.min(e.clientX + 18, window.innerWidth - 240)}px`;
+                    hoverTooltip.style.top = `${Math.max(e.clientY - 18, 16)}px`;
+                    tooltipTitle.textContent = meta.title;
+                    tooltipDot.style.backgroundColor = meta.colorHex;
+                    tooltipDot.style.boxShadow = `0 0 10px ${meta.colorHex}`;
+                    return;
+                }
+            }
+
+            setHoveredStation(null);
+            hoverTooltip.classList.add('hidden');
+        });
+
+        function setHoveredStation(stId) {
+            if (state.hoveredStation === stId) return;
+            state.hoveredStation = stId;
+            renderer.domElement.style.cursor = stId ? 'pointer' : 'grab';
+            if (stId) sfx.playHover();
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) return; // Ignore drag/orbit gestures
+
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactableGroups, true);
+
+            if (intersects.length > 0) {
+                const stId = getStationIdFromIntersection(intersects[0].object);
+                if (stId) {
+                    selectStation(stId);
+                }
+            }
+        });
+
+        /*************************************************************************
+         * 10. STATION SELECTION, CAMERA FOCUS & HUD DRAWER RENDERING
+         *************************************************************************/
+        const drawerEl = document.getElementById('station-drawer');
+        const drawerBadge = document.getElementById('drawer-badge');
+        const drawerTag = document.getElementById('drawer-tag');
+        const drawerTitle = document.getElementById('drawer-title');
+        const drawerBody = document.getElementById('drawer-body');
+        const dockBtns = document.querySelectorAll('.dock-btn');
+
+        function showToast(msg, icon = '✨') {
+            const toastContainer = document.getElementById('toast-container');
+            const item = document.createElement('div');
+            item.className = 'toast-item cyber-glass px-4 py-2 rounded-full text-xs font-medium text-white flex items-center gap-2 border border-cyan-400/50 shadow-lg';
+            item.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+            toastContainer.appendChild(item);
+            setTimeout(() => {
+                item.style.opacity = '0';
+                item.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => item.remove(), 260);
+            }, 2600);
+        }
+
+        function selectStation(stationId) {
+            sfx.playSelect();
+            state.selectedStation = stationId;
+            const meta = STATION_META[stationId];
+
+            // Smoothly focus camera toward the selected station
+            desiredCamTarget.copy(meta.camTarget);
+            desiredZoom = 1.38;
+            isTransitioningCam = true;
+
+            // Update Bottom Dock Active States
+            dockBtns.forEach(btn => {
+                if (btn.dataset.station === stationId) {
+                    btn.classList.add('bg-blue-500/25', 'border-blue-400/60', 'ring-1', 'ring-blue-400/40');
+                } else {
+                    btn.classList.remove('bg-blue-500/25', 'border-blue-400/60', 'ring-1', 'ring-blue-400/40');
+                }
+            });
+
+            // Open Drawer & Populate Header
+            drawerBadge.textContent = meta.emoji;
+            drawerBadge.className = `w-10 h-10 rounded-2xl flex items-center justify-center text-lg font-bold border ${meta.badgeBg}`;
+            drawerTag.textContent = meta.tag;
+            drawerTitle.textContent = meta.title;
+
+            drawerEl.classList.remove('translate-x-[120%]', 'opacity-0', 'pointer-events-none');
+            drawerEl.classList.add('translate-x-0', 'opacity-100', 'pointer-events-auto');
+
+            renderDrawerContent();
+        }
+
+        function closeDrawer(resetCam = false) {
+            state.selectedStation = null;
+            drawerEl.classList.add('translate-x-[120%]', 'opacity-0', 'pointer-events-none');
+            drawerEl.classList.remove('translate-x-0', 'opacity-100', 'pointer-events-auto');
+            dockBtns.forEach(btn => btn.classList.remove('bg-blue-500/25', 'border-blue-400/60', 'ring-1', 'ring-blue-400/40'));
+
+            if (resetCam) {
+                desiredCamTarget.copy(DEFAULT_CAM_TARGET);
+                desiredZoom = 1.0;
+                isTransitioningCam = true;
+            }
+        }
+
+        document.getElementById('btn-close-drawer').addEventListener('click', () => {
+            sfx.playAction(false);
+            closeDrawer(true);
+        });
+
+        document.getElementById('btn-drawer-overview').addEventListener('click', () => {
+            sfx.playSelect();
+            desiredCamTarget.copy(DEFAULT_CAM_TARGET);
+            desiredZoom = 1.0;
+            isTransitioningCam = true;
+        });
+
+        dockBtns.forEach(btn => {
+            btn.addEventListener('click', () => selectStation(btn.dataset.station));
+        });
+
+        /*************************************************************************
+         * 11. STATION DRAWER UI TEMPLATES & INTERACTIVE HANDLERS
+         *************************************************************************/
+        function renderDrawerContent() {
+            if (!state.selectedStation) return;
+
+            if (state.selectedStation === 'server') {
+                const onlineCount = state.server.blades.filter(b => b.online).length;
+                drawerBody.innerHTML = `
+                    <!-- Telemetry Summary Banner -->
+                    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-emerald-500/30 scanline-bg grid grid-cols-3 gap-2 text-center">
+                        <div>
+                            <div class="text-[10px] font-mono-tech text-slate-400">ACTIVE BLADES</div>
+                            <div class="font-display font-bold text-emerald-400 text-sm mt-0.5">${onlineCount} / 8</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-mono-tech text-slate-400">UPTIME</div>
+                            <div class="font-mono-tech font-bold text-white text-sm mt-0.5">${state.server.uptime}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-mono-tech text-slate-400">MODE</div>
+                            <div class="font-mono-tech font-bold ${state.server.overclocked ? 'text-amber-300' : 'text-emerald-300'} text-sm mt-0.5">
+                                ${state.server.overclocked ? 'OVERCLOCK' : 'NOMINAL'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Server Rack Actions -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="act-server-overclock" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs uppercase tracking-wider transition active:scale-95 border ${state.server.overclocked ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/50 text-emerald-200'}">
+                            ${state.server.overclocked ? '⚡ Overclock ON (+6/s)' : '🚀 Toggle Overclock'}
+                        </button>
+                        <button id="act-server-diag" class="py-2.5 px-3 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 transition active:scale-95">
+                            🔄 Pulse LED Matrix
+                        </button>
+                    </div>
+
+                    <!-- 8 Individual Server Blades List -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-mono-tech text-blue-200/70">
+                            <span>RACK ENCLOSURE // 8 BLADE UNITS</span>
+                            <span>CLICK BLADE TO CYCLE</span>
+                        </div>
+                        ${state.server.blades.map((b, idx) => `
+                            <div data-blade="${idx}" class="blade-row cursor-pointer p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/80 border ${b.online ? 'border-slate-700/80' : 'border-rose-500/50'} transition flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full ${b.online ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500'}"></span>
+                                    <div class="truncate">
+                                        <div class="text-xs font-bold text-white truncate">${b.id} — ${b.name}</div>
+                                        <div class="text-[10px] font-mono-tech text-slate-400">${b.online ? `CPU Load: ${b.load}% • ${b.temp}°C` : 'OFFLINE // CLICK TO BOOT'}</div>
+                                    </div>
+                                </div>
+                                <div class="w-20 bg-slate-800 h-2 rounded-full overflow-hidden shrink-0">
+                                    <div class="h-full ${b.load > 85 ? 'bg-amber-400' : 'bg-emerald-400'}" style="width: ${b.online ? b.load : 0}%"></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                document.getElementById('act-server-overclock').addEventListener('click', () => {
+                    state.server.overclocked = !state.server.overclocked;
+                    sfx.playAction(state.server.overclocked);
+                    recalculateRates();
+                    showToast(state.server.overclocked ? 'Server Rack Overclocked! LEDs accelerated.' : 'Server Rack returned to nominal clock.', '🟢');
+                    renderDrawerContent();
+                });
+
+                document.getElementById('act-server-diag').addEventListener('click', () => {
+                    state.server.diagnosticsMode = true;
+                    sfx.playAction(true);
+                    showToast('Running full optical blade LED diagnostics...', '🟢');
+                    setTimeout(() => { state.server.diagnosticsMode = false; }, 3500);
+                });
+
+                drawerBody.querySelectorAll('.blade-row').forEach(row => {
+                    row.addEventListener('click', () => {
+                        const idx = parseInt(row.dataset.blade, 10);
+                        state.server.blades[idx].online = !state.server.blades[idx].online;
+                        sfx.playAction(state.server.blades[idx].online);
+                        recalculateRates();
+                        renderDrawerContent();
+                    });
+                });
+            }
+
+            else if (state.selectedStation === 'miner') {
+                drawerBody.innerHTML = `
+                    <!-- Live Hashrate & Thermal Telemetry -->
+                    <div class="p-4 rounded-2xl bg-slate-900/80 border border-amber-500/35 scanline-bg space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-mono-tech text-amber-300/80 uppercase">LIVE HASHRATE</div>
+                                <div class="font-display font-extrabold text-2xl text-white" id="ui-miner-hash">${state.miner.hashrate.toFixed(1)} <span class="text-sm text-amber-400">TH/s</span></div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] font-mono-tech text-slate-400 uppercase">CORE TEMP</div>
+                                <div class="font-mono-tech font-bold text-xl ${state.miner.coreTemp > 72 ? 'text-rose-400' : 'text-emerald-400'}" id="ui-miner-temp">${state.miner.coreTemp.toFixed(1)}°C</div>
+                            </div>
+                        </div>
+
+                        <!-- Unclaimed Mining Buffer -->
+                        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-mono-tech text-amber-200/80">MINED BUFFER READY</div>
+                                <div class="font-mono-tech font-bold text-base text-amber-300" id="ui-miner-unclaimed">⚡ +${Math.floor(state.miner.unclaimedCredits)} CREDITS</div>
+                            </div>
+                            <button id="act-miner-claim" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 active:scale-95 transition">
+                                Claim Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive 3D Fan Speed Controller -->
+                    <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-700/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-display font-bold text-white uppercase">3D Triple-Fan RPM Control</span>
+                            <span id="ui-miner-rpm-val" class="font-mono-tech text-xs font-bold text-amber-300 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/30">${state.miner.fanRpm} RPM</span>
+                        </div>
+                        <input id="slider-miner-rpm" type="range" min="800" max="4800" step="100" value="${state.miner.fanRpm}" class="cyber-slider">
+                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-400">
+                            <span>800 RPM (Silent)</span>
+                            <span>2800 RPM (Balanced)</span>
+                            <span>4800 RPM (Max Cool)</span>
+                        </div>
+                    </div>
+
+                    <!-- Surge Hash Boost Button -->
+                    <button id="act-miner-surge" class="w-full py-3 px-4 rounded-2xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500/25 to-orange-500/25 hover:from-amber-500/40 hover:to-orange-500/40 border border-amber-400/50 text-amber-200 transition active:scale-95 flex items-center justify-center gap-2">
+                        <span>⚡ Trigger Overdrive Hash Surge (+35 TH/s)</span>
+                    </button>
+                `;
+
+                document.getElementById('slider-miner-rpm').addEventListener('input', (e) => {
+                    state.miner.fanRpm = parseInt(e.target.value, 10);
+                    document.getElementById('ui-miner-rpm-val').textContent = `${state.miner.fanRpm} RPM`;
+                    document.getElementById('dock-sub-miner').textContent = `3 Fans @ ${state.miner.fanRpm} RPM`;
+                    updateMinerScreenTexture();
+                });
+
+                document.getElementById('act-miner-claim').addEventListener('click', () => {
+                    const claimed = Math.floor(state.miner.unclaimedCredits);
+                    if (claimed <= 0) return;
+                    state.credits += claimed;
+                    state.miner.unclaimedCredits = 0;
+                    sfx.playAction(true);
+                    showToast(`Claimed ⚡ ${claimed} Mined Credits!`, '🟡');
+                    updateTopHud();
+                    renderDrawerContent();
+                });
+
+                document.getElementById('act-miner-surge').addEventListener('click', () => {
+                    state.miner.boosted = !state.miner.boosted;
+                    sfx.playAction(state.miner.boosted);
+                    recalculateRates();
+                    showToast(state.miner.boosted ? 'Miner Overdrive Surge engaged!' : 'Miner Overdrive disengaged.', '🟡');
+                    renderDrawerContent();
+                });
+            }
+
+            else if (state.selectedStation === 'cryo') {
+                drawerBody.innerHTML = `
+                    <div class="p-3 rounded-2xl bg-cyan-950/40 border border-cyan-400/30 text-xs text-cyan-100 flex items-center justify-between">
+                        <span>🧪 Harvest cores at 100% or boost individual synthesis chambers.</span>
+                        <button id="act-cryo-boost-all" class="px-2.5 py-1.5 rounded-lg bg-cyan-400/20 hover:bg-cyan-400/35 border border-cyan-300/40 text-cyan-200 font-mono-tech text-[11px] shrink-0 ml-2 active:scale-95 transition">
+                            Boost All
+                        </button>
+                    </div>
+
+                    <!-- 4-Slot Cryo Chamber Grid -->
+                    <div class="grid grid-cols-1 gap-3">
+                        ${state.cryo.tubes.map((t, idx) => `
+                            <div class="p-3.5 rounded-2xl bg-slate-900/75 border ${t.progress >= 100 ? 'border-emerald-400/70 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : 'border-cyan-500/30'} space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 font-mono-tech font-bold text-[11px] text-cyan-300">${t.code}</span>
+                                        <span class="font-display font-bold text-xs text-white">${t.specimen}</span>
+                                    </div>
+                                    <span id="ui-cryo-pct-${idx}" class="font-mono-tech font-bold text-xs ${t.progress >= 100 ? 'text-emerald-400' : 'text-cyan-300'}">${Math.floor(t.progress)}%</span>
+                                </div>
+
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                                    <div id="ui-cryo-bar-${idx}" class="h-full rounded-full transition-all duration-300 ${t.progress >= 100 ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-gradient-to-r from-cyan-500 to-sky-300'}" style="width: ${Math.min(100, t.progress)}%"></div>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 pt-1">
+                                    <button data-tube-boost="${idx}" class="flex-1 py-1.5 px-2.5 rounded-xl font-mono-tech text-[11px] border transition active:scale-95 ${t.boosted ? 'bg-cyan-400/25 border-cyan-300 text-white' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-cyan-200'}">
+                                        ${t.boosted ? '⚡ Hyper-Catalyst ON' : '⚡ Boost Chamber'}
+                                    </button>
+                                    <button data-tube-harvest="${idx}" class="flex-1 py-1.5 px-2.5 rounded-xl font-display font-bold text-[11px] uppercase tracking-wider transition active:scale-95 ${t.progress >= 100 ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800/70 text-slate-400 border border-slate-700 hover:text-white'}">
+                                        ${t.progress >= 100 ? '💎 Harvest (+220⚡)' : 'Synthesizing...'}
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                document.getElementById('act-cryo-boost-all').addEventListener('click', () => {
+                    state.cryo.tubes.forEach(t => {
+                        t.boosted = true;
+                        t.progress = Math.min(100, t.progress + 18);
+                    });
+                    sfx.playAction(true);
+                    showToast('All 4 Cryo Synthesis Tubes surged +18%!', '🔵');
+                    renderDrawerContent();
+                });
+
+                drawerBody.querySelectorAll('[data-tube-boost]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.dataset.tubeBoost, 10);
+                        const tube = state.cryo.tubes[idx];
+                        tube.boosted = !tube.boosted;
+                        tube.progress = Math.min(100, tube.progress + 12);
+                        sfx.playAction(true);
+                        renderDrawerContent();
+                    });
+                });
+
+                drawerBody.querySelectorAll('[data-tube-harvest]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.dataset.tubeHarvest, 10);
+                        const tube = state.cryo.tubes[idx];
+                        if (tube.progress >= 100) {
+                            tube.progress = 0;
+                            state.credits += 220;
+                            sfx.playAction(true);
+                            showToast(`Harvested ${tube.code} Core for ⚡ 220 Credits!`, '💎');
+                            updateTopHud();
+                            renderDrawerContent();
+                        } else {
+                            tube.progress = Math.min(100, tube.progress + 25);
+                            sfx.playHover();
+                            showToast(`${tube.code} synthesis accelerated +25%!`, '🔵');
+                            renderDrawerContent();
+                        }
+                    });
+                });
+            }
+
+            else if (state.selectedStation === 'arcade') {
+                drawerBody.innerHTML = `
+                    <!-- Storefront Balance Header -->
+                    <div class="p-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-950/70 via-indigo-950/70 to-slate-900/80 border border-fuchsia-400/40 flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] font-mono-tech text-fuchsia-300 uppercase">AVAILABLE WALLET</div>
+                            <div class="font-display font-extrabold text-xl text-amber-300" id="ui-shop-credits">⚡ ${Math.floor(state.credits).toLocaleString()}</div>
+                        </div>
+                        <button id="act-shop-stipend" class="px-3 py-1.5 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/40 text-fuchsia-200 font-mono-tech text-xs transition active:scale-95">
+                            +250 Arcade Bonus
+                        </button>
+                    </div>
+
+                    <!-- Upgrade Catalog List -->
+                    <div class="space-y-2.5">
+                        ${state.shop.items.map(item => {
+                            const canAfford = state.credits >= item.cost;
+                            return `
+                                <div class="p-3.5 rounded-2xl bg-slate-900/80 border ${item.owned ? 'border-emerald-500/50' : 'border-slate-700/80'} flex flex-col gap-2.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-600/50 flex items-center justify-center text-lg shrink-0">${item.icon}</span>
+                                            <div>
+                                                <span class="text-[9px] font-mono-tech uppercase px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">${item.badge}</span>
+                                                <h3 class="font-display font-bold text-xs sm:text-sm text-white mt-0.5">${item.name}</h3>
+                                            </div>
+                                        </div>
+                                        <span class="font-mono-tech font-bold text-xs ${item.owned ? 'text-emerald-400' : 'text-amber-300'} shrink-0">
+                                            ${item.owned ? 'INSTALLED' : `⚡ ${item.cost}`}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-300/85 leading-relaxed">${item.desc}</p>
+                                    <button data-buy-id="${item.id}" ${item.owned ? 'disabled' : ''} class="w-full py-2 rounded-xl font-display font-bold text-xs uppercase tracking-wider transition active:scale-95 ${
+                                        item.owned
+                                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-default'
+                                            : canAfford
+                                                ? 'bg-gradient-to-r from-fuchsia-500 to-cyan-500 hover:from-fuchsia-400 hover:to-cyan-400 text-slate-950 shadow-lg shadow-fuchsia-500/20'
+                                                : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-white'
+                                    }">
+                                        ${item.owned ? '✓ Upgrade Active in 3D Room' : canAfford ? `Purchase Upgrade (⚡ ${item.cost})` : `Need ⚡ ${item.cost - Math.floor(state.credits)} More`}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+                document.getElementById('act-shop-stipend').addEventListener('click', () => {
+                    state.credits += 250;
+                    sfx.playAction(true);
+                    showToast('Arcade High-Score Bonus: +250 Credits!', '🕹️');
+                    updateTopHud();
+                    renderDrawerContent();
+                });
+
+                drawerBody.querySelectorAll('[data-buy-id]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const itemId = btn.dataset.buyId;
+                        const item = state.shop.items.find(i => i.id === itemId);
+                        if (!item || item.owned) return;
+
+                        if (state.credits < item.cost) {
+                            sfx.playAction(false);
+                            showToast('Insufficient Credits! Claim from Miner or Cryo Tubes.', '⚠️');
+                            return;
+                        }
+
+                        state.credits -= item.cost;
+                        item.owned = true;
+                        sfx.playAction(true);
+
+                        // Apply immediate 3D visual & simulation upgrades
+                        if (item.id === 'neon_underglow') {
+                            neonUnderglowGroup.visible = true;
+                        }
+                        recalculateRates();
+                        updateTopHud();
+                        showToast(`Installed ${item.name}!`, item.icon);
+                        renderDrawerContent();
+                    });
+                });
+            }
+        }
+
+        /*************************************************************************
+         * 12. TOP BAR CAMERA & ENVIRONMENT BUTTONS
+         *************************************************************************/
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+            sfx.playSelect();
+            closeDrawer(true);
+            camera.position.copy(DEFAULT_CAM_POS);
+            desiredCamTarget.copy(DEFAULT_CAM_TARGET);
+            desiredZoom = 1.0;
+            isTransitioningCam = true;
+        });
+
+        document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+            state.autoRotate = !state.autoRotate;
+            controls.autoRotate = state.autoRotate;
+            controls.autoRotateSpeed = 1.4;
+            sfx.playSelect();
+            e.currentTarget.classList.toggle('bg-blue-500/25', state.autoRotate);
+            e.currentTarget.classList.toggle('border', state.autoRotate);
+            e.currentTarget.classList.toggle('border-blue-400/30', state.autoRotate);
+        });
+
+        document.getElementById('btn-pins').addEventListener('click', (e) => {
+            state.showLabels = !state.showLabels;
+            sfx.playSelect();
+            e.currentTarget.classList.toggle('bg-blue-500/25', state.showLabels);
+            e.currentTarget.classList.toggle('border-blue-400/30', state.showLabels);
+            updateFloatingPins();
+        });
+
+        document.getElementById('btn-night').addEventListener('click', () => {
+            state.nightMode = !state.nightMode;
+            sfx.playSelect();
+            document.body.classList.toggle('night-mode', state.nightMode);
+            document.getElementById('night-icon').textContent = state.nightMode ? '☀️' : '🌙';
+            document.getElementById('night-label').textContent = state.nightMode ? 'Studio Mode' : 'Night Mode';
+
+            // Adjust studio lighting to let the 4 station point lights shine dramatically in Night Mode
+            hemiLight.intensity = state.nightMode ? 0.28 : 0.78;
+            mainDirLight.intensity = state.nightMode ? 0.38 : 0.95;
+            serverLight.intensity = state.nightMode ? 1.85 : 1.1;
+            minerLight.intensity = state.nightMode ? 1.85 : 1.1;
+            cryoLight.intensity = state.nightMode ? 2.2 : 1.35;
+            arcadeLight.intensity = state.nightMode ? 1.9 : 1.1;
+        });
+
+        document.getElementById('btn-sfx').addEventListener('click', () => {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('sfx-icon').textContent = sfx.enabled ? '🔊' : '🔇';
+            if (sfx.enabled) sfx.playSelect();
+        });
+
+        /*************************************************************************
+         * 13. LIVE TELEMETRY & ECONOMY LOOP
+         *************************************************************************/
+        function recalculateRates() {
+            const onlineBlades = state.server.blades.filter(b => b.online).length;
+            const asicOwned = state.shop.items.find(i => i.id === 'asic_chip').owned;
+            const coolantOwned = state.shop.items.find(i => i.id === 'liquid_coolant').owned;
+
+            // Hashrate calculation
+            let hash = 110 + onlineBlades * 4.1;
+            if (state.miner.boosted) hash += 35;
+            if (asicOwned) hash += 45;
+            state.miner.hashrate = hash;
+
+            // Credit rate calculation
+            let rate = onlineBlades * 2;
+            if (state.server.overclocked) rate += 6;
+            if (asicOwned) rate += 10;
+            if (coolantOwned) rate += 12;
+            state.creditRate = rate;
+
+            document.getElementById('dock-sub-server').textContent = `${onlineBlades}/8 Blades Active`;
+            updateTopHud();
+            updateMinerScreenTexture();
+        }
+
+        function updateTopHud() {
+            document.getElementById('hud-credits').textContent = Math.floor(state.credits).toLocaleString();
+            document.getElementById('hud-rate').textContent = `(+${state.creditRate}/s)`;
+            document.getElementById('hud-hashrate').textContent = `${state.miner.hashrate.toFixed(1)} TH/s`;
+
+            const powerKw = (2.2 + (state.miner.fanRpm / 4000) * 0.8 + (state.server.overclocked ? 0.7 : 0)).toFixed(1);
+            document.getElementById('hud-power').textContent = `${powerKw} kW`;
+
+            const shopCreditsEl = document.getElementById('ui-shop-credits');
+            if (shopCreditsEl) {
+                shopCreditsEl.textContent = `⚡ ${Math.floor(state.credits).toLocaleString()}`;
+            }
+        }
+
+        // 1-Second Simulation Tick
+        setInterval(() => {
+            state.credits += state.creditRate;
+            state.miner.unclaimedCredits += state.miner.hashrate * 0.04;
+
+            // Miner thermal equilibrium based on 3D Fan RPM & Liquid Coolant upgrade
+            const coolantOwned = state.shop.items.find(i => i.id === 'liquid_coolant').owned;
+            const targetTemp = (state.miner.boosted ? 79 : 69) - ((state.miner.fanRpm - 1200) / 3600) * 16 - (coolantOwned ? 14 : 0);
+            state.miner.coreTemp += (targetTemp - state.miner.coreTemp) * 0.25;
+
+            // Advance 4 Cryo Synthesis Tubes
+            const catalystOwned = state.shop.items.find(i => i.id === 'cryo_catalyst').owned;
+            let readyCount = 0;
+            state.cryo.tubes.forEach((t, idx) => {
+                const mult = (t.boosted ? 1.8 : 1.0) * (catalystOwned ? 2.0 : 1.0);
+                t.progress = Math.min(100, t.progress + t.speed * 2.2 * mult);
+                if (t.progress >= 100) readyCount++;
+
+                // Live DOM progress update if Cryo drawer is open
+                const pctEl = document.getElementById(`ui-cryo-pct-${idx}`);
+                const barEl = document.getElementById(`ui-cryo-bar-${idx}`);
+                if (pctEl && barEl) {
+                    pctEl.textContent = `${Math.floor(t.progress)}%`;
+                    barEl.style.width = `${Math.min(100, t.progress)}%`;
+                }
+            });
+
+            document.getElementById('dock-sub-cryo').textContent = readyCount > 0 ? `${readyCount} Core(s) Ready!` : 'Synthesizing...';
+
+            // Update Miner UI numbers if open
+            const uiHash = document.getElementById('ui-miner-hash');
+            const uiTemp = document.getElementById('ui-miner-temp');
+            const uiUnclaimed = document.getElementById('ui-miner-unclaimed');
+            if (uiHash && uiTemp && uiUnclaimed) {
+                uiHash.innerHTML = `${state.miner.hashrate.toFixed(1)} <span class="text-sm text-amber-400">TH/s</span>`;
+                uiTemp.textContent = `${state.miner.coreTemp.toFixed(1)}°C`;
+                uiUnclaimed.textContent = `⚡ +${Math.floor(state.miner.unclaimedCredits)} CREDITS`;
+            }
+
+            updateTopHud();
+            updateMinerScreenTexture();
+        }, 1000);
+
+        /*************************************************************************
+         * 14. MAIN THREE.JS ANIMATION & RENDER LOOP
+         *************************************************************************/
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+
+            // 1. Smooth Camera Target & Zoom Lerp when focusing stations
+            if (isTransitioningCam) {
+                controls.target.lerp(desiredCamTarget, 0.08);
+                camera.zoom = THREE.MathUtils.lerp(camera.zoom, desiredZoom, 0.08);
+                camera.updateProjectionMatrix();
+                if (controls.target.distanceTo(desiredCamTarget) < 0.02 && Math.abs(camera.zoom - desiredZoom) < 0.01) {
+                    isTransitioningCam = false;
+                }
+            }
+            controls.update();
+
+            // 2. Highlight Floor Pads on Hover / Selection
+            Object.keys(stationObjects).forEach(stId => {
+                const obj = stationObjects[stId];
+                const isFocused = (state.selectedStation === stId || state.hoveredStation === stId);
+                obj.padMat.opacity = THREE.MathUtils.lerp(obj.padMat.opacity, isFocused ? 0.92 : 0.32, 0.12);
+                obj.padMat.emissiveIntensity = THREE.MathUtils.lerp(obj.padMat.emissiveIntensity, isFocused ? 1.4 : 0.35, 0.12);
+            });
+
+            // 3. Animate 🟢 Server Rack Cabinet Blinking LEDs
+            const ledSpeedMult = (state.server.overclocked ? 2.4 : 1.0) * (state.server.diagnosticsMode ? 4.0 : 1.0);
+            stationObjects.server.leds.forEach(led => {
+                const bladeOnline = state.server.blades[led.userData.bladeIndex].online;
+                if (!bladeOnline) {
+                    led.material.emissiveIntensity = 0.05;
+                } else {
+                    const wave = Math.sin(elapsedTime * led.userData.speed * ledSpeedMult + led.userData.phase);
+                    led.material.emissiveIntensity = wave > 0 ? 1.5 : 0.2;
+                }
+            });
+
+            // 4. Animate 🟡 Industrial Miner Tower 3D Cooling Fans (directly tied to RPM slider!)
+            const radPerFrame = (state.miner.fanRpm / 60) * 0.035;
+            stationObjects.miner.fans.forEach((rotor, idx) => {
+                rotor.rotation.z -= radPerFrame * (idx % 2 === 0 ? 1 : 1.08);
+            });
+            stationObjects.miner.beacon.material.emissiveIntensity = 0.7 + Math.sin(elapsedTime * (state.miner.boosted ? 12 : 4)) * 0.6;
+
+            // 5. Animate 🔵 4 Cryo / Synthesis Tubes (Bobbing Crystalline Cores + Rising Bubbles)
+            const catalystOwned = state.shop.items.find(i => i.id === 'cryo_catalyst').owned;
+            stationObjects.cryo.tubes.forEach((tube3D, idx) => {
+                const tubeState = state.cryo.tubes[idx];
+                const speedMult = (tubeState.boosted ? 2.0 : 1.0) * (catalystOwned ? 1.7 : 1.0);
+
+                // Bob and rotate internal energy crystal
+                tube3D.coreGroup.position.y = 1.72 + Math.sin(elapsedTime * 2.2 * speedMult + tube3D.phase) * 0.22;
+                tube3D.crystal.rotation.y += 0.02 * speedMult;
+                tube3D.crystal.rotation.x += 0.01 * speedMult;
+                tube3D.haloRing.rotation.z -= 0.03 * speedMult;
+
+                // Glow stronger when ready to harvest (100%)
+                if (tubeState.progress >= 100) {
+                    tube3D.coreMat.emissive.setHex(0x00ff88);
+                    tube3D.emitterMat.emissive.setHex(0x00ff88);
+                } else {
+                    tube3D.coreMat.emissive.setHex(catalystOwned ? 0x38bdf8 : 0x00f0ff);
+                    tube3D.emitterMat.emissive.setHex(0x00d4ff);
+                }
+
+                // Animate rising energy bubbles inside each cylinder
+                tube3D.bubbles.forEach(b => {
+                    b.position.y += 0.012 * b.userData.speed * speedMult;
+                    if (b.position.y > 2.95) b.position.y = 0.45;
+                });
+            });
+
+            // 6. Animate 🌐 Arcade "SHOP" Screen CanvasTexture
+            updateArcadeScreenTexture(elapsedTime);
+
+            // 7. Animate Nanoleaf Wall Panels if Overdrive Upgrade is owned
+            const nanoleafOwned = state.shop.items.find(i => i.id === 'nanoleaf_pulse').owned;
+            if (nanoleafOwned) {
+                nanoleafMeshes.forEach(m => {
+                    const hue = (elapsedTime * 0.18 + m.userData.idx * 0.09) % 1;
+                    m.material.color.setHSL(hue, 0.9, 0.6);
+                    m.material.emissive.setHSL(hue, 0.95, 0.55);
+                });
+            }
+
+            // 8. Sync 2D Floating HTML Pin Coordinates
+            updateFloatingPins();
+
+            renderer.render(scene, camera);
+        }
+
+        // Responsive Window Resize Handler
+        window.addEventListener('resize', () => {
+            aspect = window.innerWidth / window.innerHeight;
+            camera.left = (-frustumSize * aspect) / 2;
+            camera.right = (frustumSize * aspect) / 2;
+            camera.top = frustumSize / 2;
+            camera.bottom = -frustumSize / 2;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            updateFloatingPins();
+        });
+
+        // Start Animation Loop on Window Load
+        window.onload = function () {
+            recalculateRates();
+            animate();
+        };
+    </script>
+</body>
+</html>

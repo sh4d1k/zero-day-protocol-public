@@ -1,22 +1,118 @@
 /*
- * site.css — the header, menu and footer shared by every page of mtxgames.lk (10 Nov 2026).
- * Each page keeps its own inline <style> for its content; only the site chrome lives here,
- * so the six pages can no longer drift apart. The menu script is site.js.
+ * site.css — Zero Day Protocol / MTX Games unified design system (Dec 2026).
+ * Tokens match GLOBAL_UI_RULES.md (QC #c084fc, DC #eab308, Proxies #4ade80, Tickets #38bdf8, Cyan #00f3ff).
+ * Covers shared header, footer, buttons, interactive Phone Stage, Before/After scrubber, and base utilities.
  */
 
+:root {
+  --bg: #050508;
+  --surface: #0a0d14;
+  --surface-2: #101522;
+  --card-bg: rgba(10, 13, 20, 0.84);
+  --card-border: rgba(0, 243, 255, 0.18);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+
+  --cyan: #00f3ff;
+  --cyan-bright: #5cf8ff;
+  --sky: #38bdf8;
+  --purple: #a855f7;
+  --green: #4ade80;
+  --amber: #f59e0b;
+  --amber-text: #fbbf24;
+  --red: #ef4444;
+
+  /* Currency standards (GLOBAL_UI_RULES.md) */
+  --qc: #c084fc;
+  --qc-solid: #d8b4fe;
+  --dc: #eab308;
+  --proxy: #4ade80;
+  --ticket: #38bdf8;
+  --core: #ffffff;
+
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-subtle: #74849b;
+
+  --font-display: 'Chakra Petch', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --max-wide: 1180px;
+  --max-read: 960px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 12% 0%, rgba(0, 243, 255, 0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 65% 45% at 88% 12%, rgba(192, 132, 252, 0.06) 0%, transparent 52%),
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--cyan);
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* ---------- Skip Link ---------- */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--cyan);
+  color: #050508;
+  font-weight: 700;
+  padding: 0.65rem 1rem;
+  z-index: 200;
+  text-decoration: none;
+}
+.skip-link:focus { left: 0.75rem; top: 0.75rem; border-radius: 6px; }
+
+/* ---------- Shared Header ---------- */
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 60;
-  background: rgba(5, 5, 8, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+  z-index: 80;
+  background: rgba(5, 5, 8, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0, 243, 255, 0.16);
 }
 
 .site-header .bar {
-  max-width: 1100px;
-  height: 62px;
+  max-width: var(--max-wide);
+  height: 64px;
   margin: 0 auto;
   padding: 0 1.5rem;
   display: flex;
@@ -26,10 +122,11 @@
 }
 
 .site-logo {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-weight: 800;
-  font-size: 1.1rem;
-  color: #00f3ff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -38,63 +135,68 @@
 }
 
 .site-logo .mark {
-  background: #00f3ff;
-  color: #000;
+  background: var(--cyan);
+  color: #050508;
   padding: 2px 7px;
   border-radius: 4px;
-  font-size: 0.8rem;
-  font-weight: 900;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.1rem;
 }
 
 .site-nav a {
-  font-family: 'Outfit', -apple-system, sans-serif;
-  font-size: 0.92rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--text-muted);
   text-decoration: none;
   white-space: nowrap;
-  padding: 0.55rem 0.7rem;
+  padding: 0.5rem 0.68rem;
   border-radius: 6px;
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.18s ease, background 0.18s ease;
 }
 
 .site-nav a:hover {
-  color: #00f3ff;
-  background: rgba(0, 243, 255, 0.06);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .site-nav a[aria-current="page"] {
-  color: #00f3ff;
+  color: var(--cyan);
+  background: rgba(0, 243, 255, 0.07);
 }
 
 .site-nav a.cta {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
   font-weight: 700;
-  color: #00f3ff;
-  border: 1px solid #00f3ff;
-  background: rgba(0, 243, 255, 0.12);
-  margin-left: 0.5rem;
-  padding: 0.45rem 0.95rem;
+  letter-spacing: 0.04em;
+  color: #050508;
+  background: var(--cyan);
+  border: 1px solid var(--cyan);
+  margin-left: 0.6rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: 6px;
 }
 
 .site-nav a.cta:hover {
-  background: #00f3ff;
-  color: #000;
+  background: var(--cyan-bright);
+  border-color: var(--cyan-bright);
+  color: #050508;
 }
 
 .site-menu-btn {
   display: none;
 }
 
-/* ---------- Phone & small tablet: the menu folds behind a button ---------- */
-@media (max-width: 900px) {
+@media (max-width: 980px) {
   .site-header .bar {
     height: 58px;
     padding: 0 1rem;
@@ -104,13 +206,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     flex-shrink: 0;
-    border: 1px solid rgba(0, 243, 255, 0.35);
+    border: 1px solid rgba(0, 243, 255, 0.32);
     border-radius: 8px;
     background: rgba(0, 243, 255, 0.06);
-    color: #00f3ff;
+    color: var(--cyan);
     cursor: pointer;
   }
 
@@ -119,7 +221,6 @@
   .site-header.open .site-menu-btn .open-icon { display: none; }
   .site-header.open .site-menu-btn .close { display: block; }
 
-  /* Without JavaScript the links stay visible (wrapped); with it they fold away. */
   .js .site-nav {
     position: absolute;
     top: 100%;
@@ -131,13 +232,12 @@
     gap: 0;
     padding: 0.4rem 1rem 1rem;
     background: #050508;
-    border-bottom: 1px solid rgba(0, 243, 255, 0.2);
-    box-shadow: 0 18px 30px rgba(0, 0, 0, 0.5);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.22);
+    box-shadow: 0 20px 36px rgba(0, 0, 0, 0.72);
   }
 
   .js .site-header.open .site-nav { display: flex; }
 
-  /* An open menu: header and panel fully opaque — a 0.98-alpha panel still let the page text show through. */
   .js .site-header.open {
     background: #050508;
     backdrop-filter: none;
@@ -145,61 +245,253 @@
   }
 
   .js .site-nav a {
-    font-size: 1rem;
-    padding: 0.85rem 0.6rem;
+    font-size: 0.98rem;
+    padding: 0.85rem 0.65rem;
     border-radius: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .js .site-nav a.cta {
     margin: 0.85rem 0 0;
-    padding: 0.8rem;
+    padding: 0.82rem;
     text-align: center;
     border-radius: 8px;
-    border-bottom: 1px solid #00f3ff;
+    border-bottom: 1px solid var(--cyan);
   }
 
   html:not(.js) .site-header .bar { height: auto; padding: 0.75rem 1rem; flex-wrap: wrap; }
   html:not(.js) .site-nav { flex-wrap: wrap; }
 }
 
-/* ---------- Footer ---------- */
+/* ---------- Buttons (Two-Tier Hierarchy) ---------- */
+.z-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  padding: 0.78rem 1.35rem;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.z-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Tier 1: Solid Hero CTA */
+.z-btn-primary {
+  background: var(--cyan);
+  color: #050508;
+  border-color: var(--cyan);
+  box-shadow: 0 0 24px rgba(0, 243, 255, 0.22);
+}
+.z-btn-primary:hover {
+  background: var(--cyan-bright);
+  border-color: var(--cyan-bright);
+  box-shadow: 0 0 32px rgba(0, 243, 255, 0.36);
+}
+
+/* Tier 2: Ghost Cyber-Chassis */
+.z-btn-ghost {
+  background: rgba(0, 243, 255, 0.08);
+  color: var(--cyan);
+  border-color: rgba(0, 243, 255, 0.35);
+}
+.z-btn-ghost:hover {
+  background: rgba(0, 243, 255, 0.16);
+  border-color: var(--cyan);
+}
+
+.z-btn-subtle {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.z-btn-subtle:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.z-btn-qc {
+  background: rgba(192, 132, 252, 0.12);
+  color: var(--qc);
+  border-color: rgba(192, 132, 252, 0.45);
+}
+.z-btn-qc:hover {
+  background: rgba(192, 132, 252, 0.22);
+  border-color: var(--qc);
+}
+
+.z-btn-dc {
+  background: rgba(234, 179, 8, 0.12);
+  color: var(--dc);
+  border-color: rgba(234, 179, 8, 0.45);
+}
+.z-btn-dc:hover {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: var(--dc);
+}
+
+/* Currency text helpers */
+.c-qc { color: var(--qc); font-weight: 600; }
+.c-dc { color: var(--dc); font-weight: 600; }
+.c-proxy { color: var(--proxy); font-weight: 600; }
+.c-ticket { color: var(--ticket); font-weight: 600; }
+
+/* ---------- Interactive Before / After Scrubber ---------- */
+.ba-compare {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 9 / 20;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 2px solid rgba(0, 243, 255, 0.28);
+  background: #050508;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 6px rgba(16, 21, 34, 0.9);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  --pos: 50%;
+}
+
+.ba-compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  display: block;
+}
+
+.ba-compare .ba-after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+
+.ba-compare .ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.85);
+  transform: translateX(-1px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ba-compare .ba-handle {
+  position: absolute;
+  top: 50%;
+  left: var(--pos);
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: #050508;
+  border: 2px solid var(--cyan);
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 18px rgba(0, 243, 255, 0.55);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ba-compare .ba-tag {
+  position: absolute;
+  top: 12px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(5, 5, 8, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ba-compare .ba-tag-before { left: 10px; color: var(--text-muted); }
+.ba-compare .ba-tag-after { right: 10px; color: var(--cyan); border-color: rgba(0, 243, 255, 0.4); }
+
+.ba-compare input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 6;
+}
+
+/* ---------- Shared Footer ---------- */
 .site-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  text-align: center;
-  padding: 2.5rem 1.25rem 2.75rem;
-  color: #94a3b8;
-  font-family: 'Outfit', -apple-system, sans-serif;
+  border-top: 1px solid var(--line);
+  background: rgba(5, 5, 8, 0.9);
+  padding: 3rem 1.5rem 2.75rem;
+  color: var(--text-muted);
+  font-family: var(--font-body);
   font-size: 0.9rem;
+}
+
+.site-footer-inner {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  text-align: center;
 }
 
 .site-footer .links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.15rem 0.25rem;
+  gap: 0.15rem 0.35rem;
   max-width: 1060px;
-  margin: 0 auto 1rem;
+  margin: 0 auto 1.25rem;
 }
 
 .site-footer .links a {
   display: inline-block;
-  color: #00f3ff;
+  color: var(--text-muted);
   text-decoration: none;
-  padding: 0.5rem 0.6rem;
+  padding: 0.42rem 0.65rem;
   border-radius: 6px;
+  transition: color 0.16s ease, background 0.16s ease;
 }
 
 .site-footer .links a:hover {
+  color: var(--cyan);
   background: rgba(0, 243, 255, 0.08);
-  text-decoration: underline;
 }
 
-.site-footer p + p { margin-top: 0.35rem; }
+.site-footer p { margin: 0; }
+.site-footer p + p { margin-top: 0.4rem; }
 
-.site-footer .mail a { color: #00f3ff; text-decoration: none; }
+.site-footer .mail a { color: var(--cyan); text-decoration: none; }
 .site-footer .mail a:hover { text-decoration: underline; }
 
+.site-footer .legal-copy {
+  color: var(--text-subtle);
+  font-size: 0.82rem;
+  margin-top: 0.75rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .site-nav a { transition: none; }
+  html { scroll-behavior: auto; }
+  .site-nav a, .z-btn, .site-footer .links a { transition: none; }
 }

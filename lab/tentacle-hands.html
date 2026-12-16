@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Procedural Salvage Tendrils R&D — Zero Day Protocol R&D Lab</title>
+<!--
+  Case 243 / T103 f (user, POCO, 13 Dec 2026): "the tentacle hand animation 4/5", "the tentacle's realistic look 2/5".
+  14 Dec 2026, on the agent's fix plan (A bend limit, B eye socket, C the Titan's own hand): "3. seems fine", "2. yes lets
+  keep it" (the red eye stays in the palm), and on C: "you understood incorecly its not the numbers of the fingers, i added
+  a sample folder with few images take a look and analyse how they should look" — then "build the samples first and i'll
+  decided if we should replace the smaller ones or not".
+  The reference folder (repo root, "Tentical samples to analysis") holds film / game art of a well-known character's
+  mechanical arms. These samples take only the general mechanical-tentacle language from it — jointed fingers, solid
+  plates, glowing hooks, stacked rings — drawn in the game's own colours; no shape is copied.
+  Design samples only — nothing here is game code. Every effect is drawn the way the game's Skia layer can draw it:
+  paths, linear / radial gradients, no blur filters (they stalled the UI thread in the app).
+  NOW = today's claw as vortexDraw.ts drawThreeClawHead / drawArmoredSpine draw it (Titan = the same head at ~3.3×).
+-->
+<style>
+  :root { --cyan:#22d3ee; --qc:#c084fc; --muted:#64748b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05060a; color:#cbd5e1; font-family:ui-monospace, Consolas, "Courier New", monospace; padding:18px 22px 60px; }
+  h1 { font-size:16px; color:var(--cyan); letter-spacing:.12em; margin:2px 0 6px; }
+  h2 { font-size:13px; color:#e2e8f0; letter-spacing:.14em; margin:30px 0 4px; border-top:1px solid #1e293b; padding-top:16px; }
+  .sub { font-size:12px; color:#8a9bb0; line-height:1.6; max-width:1060px; }
+  .sub em { color:#e2e8f0; font-style:normal; }
+  .sub ol, .sub ul { margin:6px 0; padding-left:20px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; font-size:12px; position:sticky; top:0; z-index:5;
+         background:#05060aee; padding:8px 0; }
+  button { background:#0b1220; border:1px solid #1e3a4a; color:#94a3b8; padding:6px 10px; border-radius:8px; font:inherit; font-size:12px; cursor:pointer; }
+  button:hover { border-color:#2dd4bf77; }
+  button.on { border-color:var(--cyan); color:var(--cyan); background:#072028; }
+  .phase { margin-left:8px; color:#e2e8f0; min-width:250px; }
+  .phase b { color:var(--cyan); font-weight:normal; }
+  .grid { display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; }
+  .opt { background:#080b12; border:1px solid #162232; border-radius:14px; padding:12px 14px 14px; width:720px; }
+  .opt h3 { margin:0; font-size:13px; letter-spacing:.1em; color:#f1f5f9; }
+  .opt h3 small { color:var(--qc); font-size:11px; margin-left:6px; letter-spacing:.06em; }
+  .opt .tag { font-size:11px; color:#7f8ea3; margin:3px 0 10px; line-height:1.5; }
+  .opt ul { margin:10px 0 0; padding-left:16px; font-size:11px; line-height:1.55; color:#94a3b8; }
+  .opt ul b { color:#cbd5e1; font-weight:normal; }
+  .stages { display:flex; gap:10px; }
+  .st { position:relative; }
+  .st span { position:absolute; left:8px; top:6px; font-size:10px; letter-spacing:.12em; color:#64748b; }
+  canvas { display:block; border-radius:10px; background:#020107; }
+  .foot { font-size:11px; color:var(--muted); line-height:1.6; margin-top:30px; border-top:1px solid #1e293b; padding-top:12px; max-width:1060px; }
+</style>
+
+  <meta name="description" content="Procedural animation samples exploring salvage void tendrils for Zero Day Protocol Data Core deconstruction.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/tentacle-hands.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Procedural Salvage Tendrils R&D — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Procedural animation samples exploring salvage void tendrils for Zero Day Protocol Data Core deconstruction.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/tentacle-hands.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body>
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+<h1>// SALVAGE TENTACLES — HAND SAMPLES</h1>
+<div class="sub">
+  Your scores on the POCO: <em>hand animation 4/5</em>, <em>realistic look 2/5</em>. What the reference images do that ours
+  doesn't:
+  <ol>
+    <li><em>A finger is a chain of hinged parts</em> — a thick base on a hinge block, a middle part, a curved hook — with the
+      knuckle blocks and pins showing. Ours: one flat blade per finger.</li>
+    <li><em>The joints move one after another</em> — opening, the base swings first, then the middle, then the hook; closing
+      folds everything back flat into a sealed pointed cone; grabbing, the hooks curl in last.</li>
+    <li><em>The plates are solid</em> — a lit top, a darker side edge (thickness), an inset panel with grating, rivets.
+      Fill + outline alone reads as cardboard.</li>
+    <li><em>Only the hook tips glow</em>; the rest is dark metal.</li>
+    <li><em>A wrist</em> — a wider armoured ring — and the fingers hinge round a round hub with the eye in its middle (= plan B).</li>
+    <li><em>The arm is stacked rings with dark gaps</em>, lit on one side, dark on the other. Ours are flat.</li>
+  </ol>
+  Each sample loops <em>lurk (sealed) → open → lunge → grab → hold + tug → release → close</em>. Left: the Titan (the &lt; 1 GB
+  snatch, ~3.3× scale); right: an eye tentacle at its in-game scale (zoom it with the buttons). H1–H3 also carry plan
+  <em>A</em> (the neck curves so the head never bends more than 60° from it) and <em>B</em> (the round eye socket). The small
+  arm under each option is the same hand; whether the small ones change too is your call.
+</div>
+
+<div class="bar">
+  <button id="bPlay" class="on">❚❚ PAUSE</button>
+  <button data-speed="1" class="on">×1</button>
+  <button data-speed="3">×3 SLOW-MO</button>
+  <span style="width:10px"></span>
+  <button data-jump="0.2">LURK</button>
+  <button data-jump="1.2">OPEN</button>
+  <button data-jump="2.2">LUNGE</button>
+  <button data-jump="2.9">GRAB</button>
+  <button data-jump="3.8">HOLD</button>
+  <button data-jump="4.8">RELEASE</button>
+  <button data-jump="5.6">CLOSE</button>
+  <span style="width:10px"></span>
+  <button data-zoom="1">SMALL ×1</button>
+  <button data-zoom="2" class="on">SMALL ×2</button>
+  <button data-zoom="3">SMALL ×3</button>
+  <span class="phase" id="phase"></span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="foot">
+  Not in the samples: the other events' arms (Hydra trunk, whips, swarm) keep their look; the red tracking cone and the eye
+  are today's. Timings are the sample's own loop (6.4 s) — in the game the open / grab / hold come from the vortex engine
+  (the tug loop, the Titan clamp), only the hand's pose and drawing change. Pick one hand (or mix: e.g. H2's long fingers
+  with H1's hooks), and say whether the eye tentacles take it too or keep today's claw.
+</div>
+
+<script>
+'use strict';
+const D = Math.PI / 180, TAU = Math.PI * 2, LOOP = 6.4;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const backOut = (t) => { t = clamp(t, 0, 1); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+// ------------------------------------------------------------------------------------------------ the loop
+const PHASES = [[0, 'LURK — sealed, tracking'], [1.0, 'OPEN — base, middle, hook in turn'], [1.9, 'LUNGE'],
+  [2.6, 'GRAB — hooks curl in last'], [3.2, 'HOLD + TUG'], [4.6, 'RELEASE'], [5.3, 'CLOSE — folds back into the cone'], [6.0, 'RETREAT']];
+function timeline(s, heavy) {
+  const ease = heavy ? backOut : sm;
+  const open = s < 1.0 ? 0 : s < 1.9 ? ease(seg(s, 1.0, heavy ? 1.75 : 1.9)) : s < 5.3 ? 1 : s < 6.0 ? 1 - sm(seg(s, 5.3, 6.0)) : 0;
+  const grip = s < 2.6 ? 0 : s < 3.2 ? sm(seg(s, 2.6, heavy ? 3.0 : 3.2)) : s < 4.6 ? 1 : s < 5.1 ? 1 - sm(seg(s, 4.6, 5.1)) : 0;
+  const reach = s < 1.9 ? 0 : s < 2.6 ? sm(seg(s, 1.9, 2.6)) : s < 4.6 ? 1 : 1 - sm(seg(s, 4.7, 6.3));
+  const hold = s >= 3.2 && s < 4.6 ? sm(seg(s, 3.2, 3.7)) * (1 - sm(seg(s, 4.2, 4.6))) : 0;
+  const tug = s >= 3.2 && s < 4.6 ? Math.sin((s - 3.2) * TAU * 1.7) * hold : 0;
+  const clunk = heavy && s >= 3.0 && s < 3.5 ? Math.sin((s - 3.0) * 60) * (1 - seg(s, 3.0, 3.5)) : 0;
+  return { open, grip, reach, hold, tug, clunk, s };
+}
+
+// ------------------------------------------------------------------------------------------------ colours (the game's)
+const C = {
+  armor: '#091221', conduit: '#050a14', blade: '#0a1426', blade3: '#0d1a30', blue: '#38bdf8', cyan: '#00f3ff',
+  purple: '#c084fc', purpleHot: '#f3e8ff', eyeDark: '#2c030a', eyeRim: '#ff2244', pupil: '#140105',
+  litMetal: '#3b4f6e', midMetal: '#1a2740', darkMetal: '#0a1222', side: '#03060c', panel: '#08101e', grate: '#24476b', rivet: '#7895b5',
+};
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+// ------------------------------------------------------------------------------------------------ hand styles
+// angles in degrees per joint, relative to the previous part; + = away from the hand's axis. lens / widths in hand units
+// (today's claw is ~22 long). hub = the socket's radius; reach = how far before the core the wrist stops.
+const STYLES = {
+  H1: { name: 'H1 · JOINTED PETAL', heavy: false, hub: 7.2, reach: 21,
+    lens: [13, 11, 11], wids: [7.2, 6.0, 4.8], fingerScale: [1, 1, 0.86],
+    closed: [-7, -3, -8], open: [56, -12, -40], grab: [30, -30, -58], panel: true, knuckle: 0.3, hookBend: 0.34 },
+  H2: { name: 'H2 · LONG TALON', heavy: false, hub: 6.4, reach: 27,
+    lens: [12, 13, 11, 13], wids: [4.4, 3.8, 3.3, 3.0], fingerScale: [1, 0.86, 0.72],
+    closed: [-4, -2, -1, -2], open: [74, -40, -38, -16], grab: [58, -48, -50, -36], panel: false, knuckle: 0.46, hookBend: 0.16 },
+  H3: { name: 'H3 · HEAVY GRAPPLE', heavy: true, hub: 9.0, reach: 19,
+    lens: [11, 10, 10], wids: [10, 8.6, 6.8], fingerScale: [1, 1, 0.9],
+    closed: [-9, -5, -12], open: [42, -8, -30], grab: [22, -30, -66], panel: true, knuckle: 0.26, hookBend: 0.42 },
+};
+
+// a finger's joints in hand-local units: sg -1 = the upper finger, +1 = the lower (and the middle one, projected)
+function fingerPts(st, sg, open, grip, scale) {
+  const n = st.lens.length;
+  const pts = [{ x: 4, y: sg * st.hub * lerp(0.42, 0.72, sm(open * 2)), th: 0 }]; // sealed: the bases close up too
+  let th = 0;
+  for (let i = 0; i < n; i++) {
+    const off = 0.12 * i;
+    const e = clamp((open - off) / (1 - 0.12 * (n - 1)), 0, 1);
+    const g = clamp((grip - off) / (1 - 0.12 * (n - 1)), 0, 1);
+    const a = st.closed[i] + (st.open[i] - st.closed[i]) * e + (st.grab[i] - st.open[i]) * g;
+    th += sg * a * D;
+    const L = st.lens[i] * scale;
+    const p = pts[pts.length - 1];
+    pts.push({ x: p.x + Math.cos(th) * L, y: p.y + Math.sin(th) * L, th });
+  }
+  return pts;
+}
+
+// the screen's "down" in hand-local units → which side of a part is lit, where its side face shows
+function lightOf(ang) { return { dx: Math.sin(ang), dy: Math.cos(ang) }; }
+
+function polyPath(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
+
+function drawPlate(ctx, p0, p1, w0, w1, lt, st, dim) {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const c = Math.min(w0, w1) * 0.3;
+  const P = (a, b) => [p0.x + ux * a + nx * b, p0.y + uy * a + ny * b];
+  const pts = [P(0, w0 / 2 - c), P(c, w0 / 2), P(L - c, w1 / 2), P(L, w1 / 2 - c), P(L, -(w1 / 2 - c)), P(L - c, -w1 / 2), P(c, -w0 / 2), P(0, -(w0 / 2 - c))];
+  // side face (thickness): the same plate pushed a little down the screen
+  const dep = 1.7;
+  ctx.save(); ctx.translate(lt.dx * dep, lt.dy * dep); polyPath(ctx, pts); ctx.fillStyle = C.side; ctx.fill(); ctx.restore();
+  // top face: lit edge → shadow edge
+  const litPlus = (nx * lt.dx + ny * lt.dy) < 0; // the +n side faces up on screen
+  const mx = p0.x + dx / 2, my = p0.y + dy / 2, hw = Math.max(w0, w1) / 2;
+  const g = ctx.createLinearGradient(mx + nx * hw * (litPlus ? 1 : -1), my + ny * hw * (litPlus ? 1 : -1), mx - nx * hw * (litPlus ? 1 : -1), my - ny * hw * (litPlus ? 1 : -1));
+  g.addColorStop(0, dim ? C.midMetal : C.litMetal); g.addColorStop(0.45, dim ? C.darkMetal : C.midMetal); g.addColorStop(1, C.darkMetal);
+  polyPath(ctx, pts); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 0.7; ctx.strokeStyle = rgba(C.blue, dim ? 0.35 : 0.6); ctx.stroke();
+  // the lit edge's highlight
+  const e = litPlus ? [pts[1], pts[2]] : [pts[6], pts[5]];
+  ctx.beginPath(); ctx.moveTo(e[0][0], e[0][1]); ctx.lineTo(e[1][0], e[1][1]); ctx.lineWidth = 0.55; ctx.strokeStyle = rgba('#93c5fd', dim ? 0.2 : 0.5); ctx.stroke();
+  if (st.panel) {
+    const a0 = L * 0.22, a1 = L * 0.8, b0 = w0 * 0.2, b1 = w1 * 0.2;
+    polyPath(ctx, [P(a0, b0), P(a1, b1), P(a1, -b1), P(a0, -b0)]); ctx.fillStyle = C.panel; ctx.fill();
+    ctx.lineWidth = 0.45; ctx.strokeStyle = rgba(C.grate, 0.9);
+    for (let k = 1; k <= 3; k++) { const a = lerp(a0, a1, k / 4), b = lerp(b0, b1, k / 4); const q0 = P(a, b), q1 = P(a, -b); ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke(); }
+    ctx.fillStyle = C.rivet;
+    for (const a of [L * 0.1, L * 0.9]) { const q = P(a, 0); ctx.beginPath(); ctx.arc(q[0], q[1], 0.5, 0, TAU); ctx.fill(); }
+  } else {
+    // a thin rod: the purple energy line down its middle
+    const q0 = P(L * 0.12, 0), q1 = P(L * 0.88, 0);
+    ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineWidth = 0.7; ctx.strokeStyle = rgba(C.purple, dim ? 0.4 : 0.75); ctx.stroke();
+  }
+}
+
+function drawKnuckle(ctx, p, r, dim) {
+  const g = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
+  g.addColorStop(0, dim ? '#1c2a42' : '#34486a'); g.addColorStop(1, '#0a1322');
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 0.6; ctx.strokeStyle = rgba(C.blue, dim ? 0.4 : 0.8); ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.45, r * 0.28), 0, TAU); ctx.fillStyle = rgba(C.cyan, dim ? 0.45 : 0.9); ctx.fill();
+}
+
+function drawHook(ctx, p0, th, L, w0, sg, bend, glow, dim) {
+  const ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
+  const inX = nx * -sg, inY = ny * -sg; // toward the hand's axis
+  const tip = { x: p0.x + ux * L + inX * L * bend, y: p0.y + uy * L + inY * L * bend };
+  const ob = { x: p0.x - inX * w0 / 2, y: p0.y - inY * w0 / 2 };
+  const ib = { x: p0.x + inX * w0 / 2, y: p0.y + inY * w0 / 2 };
+  const oc = { x: p0.x + ux * L * 0.62 - inX * w0 * 0.45, y: p0.y + uy * L * 0.62 - inY * w0 * 0.45 };
+  const ic = { x: p0.x + ux * L * 0.5 + inX * w0 * 0.2 + inX * L * bend * 0.4, y: p0.y + uy * L * 0.5 + inY * w0 * 0.2 + inY * L * bend * 0.4 };
+  const path = () => { ctx.beginPath(); ctx.moveTo(ob.x, ob.y); ctx.quadraticCurveTo(oc.x, oc.y, tip.x, tip.y); ctx.quadraticCurveTo(ic.x, ic.y, ib.x, ib.y); ctx.closePath(); };
+  // glow round the tip (radial, no blur)
+  const gr = ctx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, L * 0.75);
+  gr.addColorStop(0, rgba(C.cyan, glow * (dim ? 0.3 : 0.55))); gr.addColorStop(1, rgba(C.cyan, 0));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(tip.x, tip.y, L * 0.75, 0, TAU); ctx.fill();
+  const g = ctx.createLinearGradient(p0.x, p0.y, tip.x, tip.y);
+  g.addColorStop(0, dim ? C.darkMetal : C.midMetal); g.addColorStop(0.42, dim ? '#0b1a2a' : '#15314a');
+  g.addColorStop(0.78, rgba('#00c8d6', dim ? 0.6 : 1)); g.addColorStop(1, dim ? '#7ee8f0' : '#e0fdff');
+  path(); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 0.65; ctx.strokeStyle = rgba(C.blue, dim ? 0.35 : 0.65); ctx.stroke();
+  // the inner (cutting) edge glows
+  ctx.beginPath(); ctx.moveTo(ib.x, ib.y); ctx.quadraticCurveTo(ic.x, ic.y, tip.x, tip.y);
+  ctx.lineWidth = 0.7; ctx.strokeStyle = rgba(C.cyan, (dim ? 0.35 : 0.75) * (0.6 + 0.4 * glow)); ctx.stroke();
+}
+
+function drawFinger(ctx, st, pts, sg, lt, glow, dim) {
+  const n = pts.length - 1;
+  for (let i = 0; i < n - 1; i++) drawPlate(ctx, pts[i], pts[i + 1], st.wids[i], st.wids[i + 1], lt, st, dim);
+  const last = pts[n - 1];
+  drawHook(ctx, last, pts[n].th, Math.hypot(pts[n].x - last.x, pts[n].y - last.y), st.wids[n - 1], sg, st.hookBend, glow, dim);
+  for (let i = 0; i < n; i++) drawKnuckle(ctx, pts[i], st.wids[Math.min(i, n - 1)] * st.knuckle, dim);
+}
+
+function drawEye(ctx, x, r, er, track) {
+  if (er <= 0.02) return;
+  if (er > 0.25 && track) {
+    const L = 58 + er * 36;
+    const g = ctx.createLinearGradient(x, 0, x + L, 0);
+    g.addColorStop(0, `rgba(255,30,66,${0.3 * er})`); g.addColorStop(1, 'rgba(255,30,66,0)');
+    polyPath(ctx, [[x, -2.5], [x + L, -14], [x + L, 14], [x, 2.5]]); ctx.fillStyle = g; ctx.fill();
+  }
+  const rEye = r * (0.65 + 0.35 * er);
+  const h = ctx.createRadialGradient(x, 0, 0, x, 0, rEye * 2.3);
+  h.addColorStop(0, `rgba(255,34,68,${0.5 * er})`); h.addColorStop(1, 'rgba(255,34,68,0)');
+  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, 0, rEye * 2.3, 0, TAU); ctx.fill();
+  ctx.globalAlpha = er;
+  ctx.fillStyle = C.eyeDark; ctx.beginPath(); ctx.arc(x, 0, rEye, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(x + 1, 0, 0.4, x, 0, rEye);
+  g.addColorStop(0, '#ff8aa0'); g.addColorStop(0.45, '#ff1e42'); g.addColorStop(1, '#7a0619');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, 0, rEye * 0.86, 0, TAU); ctx.fill();
+  ctx.lineWidth = 1.1; ctx.strokeStyle = C.eyeRim; ctx.beginPath(); ctx.arc(x, 0, rEye, 0, TAU); ctx.stroke();
+  ctx.fillStyle = C.pupil; ctx.beginPath(); ctx.arc(x + 0.9, 0, rEye * 0.36, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 1.6, -rEye * 0.32, rEye * 0.22, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+// the wrist ring + the round socket (plan B)
+function drawWristAndSocket(ctx, st, lt, er, track) {
+  const R = st.hub;
+  // wrist band
+  const top = -R * 1.08, bot = R * 1.08;
+  ctx.save(); ctx.translate(lt.dx * 1.7, lt.dy * 1.7);
+  polyPath(ctx, [[-11, top + 2], [-9, top], [-1, top], [1, top + 2], [1, bot - 2], [-1, bot], [-9, bot], [-11, bot - 2]]); ctx.fillStyle = C.side; ctx.fill(); ctx.restore();
+  const litTop = lt.dy > 0;
+  const g = ctx.createLinearGradient(0, litTop ? top : bot, 0, litTop ? bot : top);
+  g.addColorStop(0, C.litMetal); g.addColorStop(0.5, C.midMetal); g.addColorStop(1, C.darkMetal);
+  polyPath(ctx, [[-11, top + 2], [-9, top], [-1, top], [1, top + 2], [1, bot - 2], [-1, bot], [-9, bot], [-11, bot - 2]]);
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 0.7; ctx.strokeStyle = rgba(C.blue, 0.65); ctx.stroke();
+  for (const x of [-8, -4]) { ctx.beginPath(); ctx.moveTo(x, top + 0.8); ctx.lineTo(x, bot - 0.8); ctx.lineWidth = 1.2; ctx.strokeStyle = rgba('#5d7aa0', 0.55); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-6, top + 1.5); ctx.lineTo(-6, bot - 1.5); ctx.lineWidth = 0.8; ctx.strokeStyle = rgba(C.purple, 0.7); ctx.stroke();
+  // socket
+  const sx = 4;
+  const sg = ctx.createRadialGradient(sx - R * 0.3, -R * 0.3 * (litTop ? 1 : -1), R * 0.1, sx, 0, R);
+  sg.addColorStop(0, '#2f4262'); sg.addColorStop(1, '#070d18');
+  ctx.beginPath(); ctx.arc(sx, 0, R, 0, TAU); ctx.fillStyle = sg; ctx.fill();
+  ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(C.blue, 0.85); ctx.stroke();
+  ctx.lineWidth = 0.5; ctx.strokeStyle = rgba('#5d7aa0', 0.8);
+  for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + 0.26; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * R * 0.78, Math.sin(a) * R * 0.78); ctx.lineTo(sx + Math.cos(a) * R * 0.98, Math.sin(a) * R * 0.98); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(sx, 0, R * 0.7, 0, TAU); ctx.fillStyle = '#04070e'; ctx.fill();
+  drawEye(ctx, sx + 0.6, R * 0.6, er, track);
+}
+
+// the new hands — back half (behind the core) and front half (over it)
+function newHandBack(ctx, st, x, y, ang, sc, t) {
+  const lt = lightOf(ang);
+  const er = clamp((t.open - 0.14) / 0.42, 0, 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+  // the middle finger: seen end-on, pointing at the viewer as it opens (foreshortened, darker)
+  const mid = fingerPts(st, 1, t.open, t.grip, st.fingerScale[2]);
+  ctx.save(); ctx.translate(4, 0); ctx.scale(lerp(1, 0.62, t.open), 0.55); ctx.translate(-4, -mid[0].y);
+  drawFinger(ctx, st, mid, 1, lt, 0.5 + 0.5 * t.grip, true);
+  ctx.restore();
+  drawWristAndSocket(ctx, st, lt, er, t.grip < 0.3);
+  ctx.restore();
+}
+function newHandFront(ctx, st, x, y, ang, sc, t) {
+  const lt = lightOf(ang);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+  const glow = 0.45 + 0.55 * t.grip;
+  drawFinger(ctx, st, fingerPts(st, 1, t.open, t.grip, st.fingerScale[1]), 1, lt, glow, false);
+  drawFinger(ctx, st, fingerPts(st, -1, t.open, t.grip, st.fingerScale[0]), -1, lt, glow, false);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------ today's claw (vortexDraw.ts)
+function nowHead(ctx, x, y, ang, sc, t) {
+  const open = t.open, er = clamp((open - 0.14) / 0.42, 0, 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+  if (er > 0.25 && t.grip < 0.3) {
+    const L = 58 + er * 36; const g = ctx.createLinearGradient(4, 0, 4 + L, 0);
+    g.addColorStop(0, `rgba(255,30,66,${0.34 * er})`); g.addColorStop(1, 'rgba(255,30,66,0)');
+    polyPath(ctx, [[4, -2.5], [4 + L, -14], [4 + L, 14], [4, 2.5]]); ctx.fillStyle = g; ctx.fill();
+  }
+  polyPath(ctx, [[-6, -7.2], [3, -8.2], [6, -5.8], [6, 5.8], [3, 8.2], [-6, 7.2]]);
+  ctx.fillStyle = C.armor; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = C.blue; ctx.stroke();
+  if (er > 0.02) drawEye(ctx, 4.2, 4.9, er, false);
+  const spread = open * 1.16 - t.grip * 0.5; // radians (Skia: spread * DEG degrees); today's head closes a little on the grip
+  for (let k = 0; k < 2; k++) {
+    const sg = k === 0 ? -1 : 1;
+    ctx.save(); ctx.translate(2.5, sg * (2.6 + open * 3.8)); ctx.rotate(sg * spread);
+    polyPath(ctx, [[-3.5, sg * 3.6], [10, sg * 3.0], [22, sg * -0.8], [13, sg * -2.6], [0, sg * -2.0]]);
+    ctx.fillStyle = C.blade; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = open > 0.35 ? C.cyan : C.blue; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1, sg * 0.4); ctx.lineTo(15, sg * -0.6); ctx.lineWidth = 1; ctx.strokeStyle = rgba(C.purple, 0.85); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save(); ctx.translate(lerp(3, 9.5, open), lerp(0, 4.8, open)); ctx.rotate(open * 0.24); ctx.scale(1, lerp(1, 0.56, open));
+  polyPath(ctx, [[-3, -4.4], [11, -3.2], [20, 0], [11, 3.2], [-3, 4.4]]);
+  ctx.fillStyle = C.blade3; ctx.fill(); ctx.lineWidth = 1.25; ctx.strokeStyle = C.blue; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(14, 0); ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(C.purple, 0.72); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------ arms
+function bez(p0, p1, p2, p3, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, v = 1 - u;
+    out.push({ x: v * v * v * p0.x + 3 * v * v * u * p1.x + 3 * v * u * u * p2.x + u * u * u * p3.x,
+               y: v * v * v * p0.y + 3 * v * v * u * p1.y + 3 * v * u * u * p2.y + u * u * u * p3.y });
+  }
+  return out;
+}
+function arcSample(pts, step) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const total = cum[cum.length - 1], out = [];
+  let j = 1;
+  for (let d = 0; d <= total; d += step) {
+    while (j < pts.length - 1 && cum[j] < d) j++;
+    const f = clamp((d - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1), 0, 1);
+    out.push({ x: lerp(pts[j - 1].x, pts[j].x, f), y: lerp(pts[j - 1].y, pts[j].y, f),
+               ang: Math.atan2(pts[j].y - pts[j - 1].y, pts[j].x - pts[j - 1].x), u: d / total });
+  }
+  return out;
+}
+function conduit(ctx, pts, thick, gripped) {
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const p of pts) ctx.lineTo(p.x, p.y);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2.2, thick * 0.56); ctx.strokeStyle = C.conduit; ctx.stroke();
+  const ew = Math.max(1.2, thick * 0.24);
+  ctx.lineWidth = ew + (gripped ? 8 : 4); ctx.strokeStyle = rgba(C.purple, gripped ? 0.22 : 0.14); ctx.stroke();
+  ctx.lineWidth = ew; ctx.strokeStyle = rgba(C.purple, 0.75); ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+// today's flat chamfered collars
+function nowSpine(ctx, pts, thick, gripped) {
+  conduit(ctx, pts, thick, gripped);
+  const step = clamp(thick * 0.44, 3.8, 16);
+  const ring = arcSample(pts, step), halfW = Math.max(1.4, step * 0.44);
+  for (const r of ring) {
+    const ra = clamp(r.u / 0.2, 0, 1); if (ra <= 0.04) continue;
+    const hh = Math.max(1.8, thick * 0.52 * (Math.pow(1 - r.u, 0.55) * 0.48 + 0.52));
+    ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.ang); ctx.globalAlpha = ra < 0.4 ? 0.25 : ra < 0.8 ? 0.6 : 1;
+    polyPath(ctx, [[-halfW, -hh * 0.76], [-halfW * 0.35, -hh], [halfW * 0.65, -hh], [halfW, -hh * 0.68], [halfW, hh * 0.68], [halfW * 0.65, hh], [-halfW * 0.35, hh], [-halfW, hh * 0.76]]);
+    ctx.fillStyle = C.armor; ctx.fill(); ctx.lineWidth = thick > 18 ? 1.55 : 1.25; ctx.strokeStyle = gripped ? C.cyan : C.blue; ctx.stroke();
+    const slH = hh * 0.42, slW = halfW * 0.66 * 0.6;
+    ctx.fillStyle = C.purple; ctx.fillRect(-slW, -slH, slW * 2, slH * 2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+// the new stacked rings: lit side, dark side, dark gaps showing the conduit and its energy line
+function newSpine(ctx, pts, thick, gripped) {
+  conduit(ctx, pts, thick, gripped);
+  const step = clamp(thick * 0.5, 3.2, 17);
+  const ring = arcSample(pts, step);
+  const len = step * 0.64;
+  for (const r of ring) {
+    const ra = clamp(r.u / 0.18, 0, 1); if (ra <= 0.04) continue;
+    const hh = thick * 0.5 * (0.78 + 0.22 * (1 - r.u));
+    ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.ang); ctx.globalAlpha = ra;
+    const lt = lightOf(r.ang), litTop = lt.dy > 0;
+    // side face
+    ctx.save(); ctx.translate(lt.dx * thick * 0.05, lt.dy * thick * 0.05);
+    polyPath(ctx, [[-len / 2, -hh * 0.82], [-len * 0.28, -hh], [len * 0.28, -hh], [len / 2, -hh * 0.82], [len / 2, hh * 0.82], [len * 0.28, hh], [-len * 0.28, hh], [-len / 2, hh * 0.82]]);
+    ctx.fillStyle = C.side; ctx.fill(); ctx.restore();
+    const g = ctx.createLinearGradient(0, litTop ? -hh : hh, 0, litTop ? hh : -hh);
+    g.addColorStop(0, C.litMetal); g.addColorStop(0.18, '#2a3b57'); g.addColorStop(0.55, C.midMetal); g.addColorStop(1, '#050a14');
+    polyPath(ctx, [[-len / 2, -hh * 0.82], [-len * 0.28, -hh], [len * 0.28, -hh], [len / 2, -hh * 0.82], [len / 2, hh * 0.82], [len * 0.28, hh], [-len * 0.28, hh], [-len / 2, hh * 0.82]]);
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = thick > 18 ? 1.0 : 0.7; ctx.strokeStyle = rgba(gripped ? C.cyan : C.blue, 0.5); ctx.stroke();
+    // a raised band round the ring + its lit edge
+    ctx.beginPath(); ctx.moveTo(0, -hh * 0.92); ctx.lineTo(0, hh * 0.92); ctx.lineWidth = Math.max(0.6, len * 0.16); ctx.strokeStyle = rgba('#5d7aa0', 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-len * 0.28, litTop ? -hh : hh); ctx.lineTo(len * 0.28, litTop ? -hh : hh); ctx.lineWidth = 0.8; ctx.strokeStyle = rgba('#93c5fd', 0.45); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ------------------------------------------------------------------------------------------------ the scene
+function drawBackdrop(ctx, w, h, s) {
+  ctx.fillStyle = '#020107'; ctx.fillRect(0, 0, w, h);
+  const g = ctx.createRadialGradient(w * 0.3, h + 20, 4, w * 0.3, h + 20, w * 0.75);
+  g.addColorStop(0, 'rgba(192,132,252,0.32)'); g.addColorStop(0.35, 'rgba(88,28,135,0.18)'); g.addColorStop(1, 'rgba(2,1,7,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.strokeStyle = 'rgba(192,132,252,0.35)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(w * 0.3, h + 6, w * 0.32 + Math.sin(s * 2) * 3, 26, 0, Math.PI, TAU); ctx.stroke(); ctx.restore();
+}
+function drawCore(ctx, x, y, r) {
+  const b = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.1);
+  b.addColorStop(0, 'rgba(192,132,252,0.28)'); b.addColorStop(1, 'rgba(192,132,252,0)');
+  ctx.fillStyle = b; ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(224,242,254,0.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.stroke();
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+  g.addColorStop(0, '#f3e8ff'); g.addColorStop(0.45, '#c084fc'); g.addColorStop(1, '#3b0764');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = rgba(C.cyan, 0.85); ctx.lineWidth = 1.1; ctx.beginPath();
+  for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; const px = x + Math.cos(a) * r * 0.62, py = y + Math.sin(a) * r * 0.62; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.stroke();
+}
+
+// one stage: kind 'NOW' | 'H1' | 'H2' | 'H3'; titan = true for the big one
+function drawStage(ctx, w, h, kind, titan, s, zoom) {
+  const st = STYLES[kind];
+  const t = timeline(s, st ? st.heavy : false);
+  drawBackdrop(ctx, w, h, s);
+  const z = titan ? 1 : zoom;
+  const thick = titan ? 46 : 12 * z;
+  const sc = clamp(46 / 14, 0.45, 3.6) * (titan ? 1 : 0) + (titan ? 0 : (12 / 14) * z);
+  const base = { x: w * 0.3, y: h + 8 };
+  const core0 = titan ? { x: w * 0.76, y: h * 0.36 } : { x: w * 0.74, y: h * 0.34 };
+  const coreR = titan ? 22 : 9 * z;
+  const lurk = titan ? { x: w * 0.36, y: h * 0.5 } : { x: w * 0.34, y: h * 0.52 };
+  const reachD = ((st ? st.reach : 15) * sc) + coreR * 0.15;
+  // the head faces the core; the wrist stops reachD short of it
+  let hx = core0.x - lurk.x, hy = core0.y - lurk.y; const hl = Math.hypot(hx, hy); hx /= hl; hy /= hl;
+  const reachPos = { x: core0.x - hx * reachD, y: core0.y - hy * reachD };
+  const r = t.reach - 0.2 * t.hold;
+  const perp = { x: -hy, y: hx };
+  const jig = t.tug * 3.5 * (titan ? 1 : z * 0.5) + t.clunk * 1.5;
+  const sway = Math.sin(s * 1.7) * 6 * (1 - t.reach) * (titan ? 1 : z * 0.5);
+  const W = { x: lerp(lurk.x, reachPos.x, r) + perp.x * (jig + sway), y: lerp(lurk.y, reachPos.y, r) + perp.y * (jig + sway) };
+  const held = t.grip > 0.5;
+  const core = held ? { x: core0.x + (W.x - reachPos.x), y: core0.y + (W.y - reachPos.y) } : core0;
+  let dx = core.x - W.x, dy = core.y - W.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+  const ang = Math.atan2(dy, dx);
+  const L = Math.hypot(W.x - base.x, W.y - base.y);
+  let pts;
+  if (st) {
+    // plan A: the neck curves into the head's direction (the head never bends > 60° from it)
+    const end = { x: W.x - dx * 10 * sc, y: W.y - dy * 10 * sc };
+    pts = bez(base, { x: base.x + Math.sin(s * 1.3) * L * 0.08, y: base.y - L * 0.5 }, { x: end.x - dx * L * 0.38, y: end.y - dy * L * 0.38 }, end, 48);
+    newSpine(ctx, pts, thick, held);
+    newHandBack(ctx, st, W.x, W.y, ang, sc, t);
+    drawCore(ctx, core.x, core.y, coreR);
+    newHandFront(ctx, st, W.x, W.y, ang, sc, t);
+  } else {
+    // today: the arm arrives from below, the head turns on its own (no limit)
+    const end = { x: W.x - dx * 6 * sc, y: W.y - dy * 6 * sc };
+    pts = bez(base, { x: base.x + Math.sin(s * 1.3) * L * 0.08, y: base.y - L * 0.5 }, { x: end.x - L * 0.05, y: end.y + L * 0.35 }, end, 48);
+    nowSpine(ctx, pts, thick, held);
+    drawCore(ctx, core.x, core.y, coreR);
+    nowHead(ctx, W.x, W.y, ang, sc, t);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ page
+const OPTS = [
+  { kind: 'NOW', title: 'NOW', small: 'today', tag: 'vortexDraw.ts as the game draws it: one flat blade per finger (upper + lower) and a short fore-jaw; the hex collar behind the eye; flat collars on the arm. The Titan is this head at ~3.3×.',
+    pts: ['<b>Scored:</b> hand animation 4/5, realistic look 2/5.', '<b>Seen at Titan size:</b> flat cardboard fingers, the hex collar\'s corners round the eye, the head turning sharply off its arm.'] },
+  { kind: 'H1', title: 'H1 · JOINTED PETAL', small: 'closest to the close-ups', tag: 'Three-part fingers (base, middle, curved hook) with knuckle pins; solid plates (lit top, side edge, grating panel, rivets); the fingers seal into a pointed cone; the hook tips glow cyan.',
+    pts: ['<b>Open:</b> base swings out to 56°, the middle tips back, the hook curls in — a classic claw.', '<b>Grab:</b> base first, hooks last; the glow brightens while it holds.', '<b>Feel:</b> precise, mechanical, the balanced choice.'] },
+  { kind: 'H2', title: 'H2 · LONG TALON', small: 'the creepiest', tag: 'Long thin four-part fingers of uneven length, bending at sharp angles round big knuckle blocks; the purple energy line runs down each rod; long glowing talons.',
+    pts: ['<b>Open:</b> the fingers fold out like a spider\'s legs (74°, then three sharp bends).', '<b>Grab:</b> they wrap round the core and cage it.', '<b>Feel:</b> alien, predatory — a natural Titan.'] },
+  { kind: 'H3', title: 'H3 · HEAVY GRAPPLE', small: 'weighty', tag: 'Short, thick armoured fingers (wide plates, big panels) and heavy curved hooks; a bigger socket and wrist; it opens with an overshoot and lands the grab with a clunk.',
+    pts: ['<b>Open:</b> less spread (42°), slower to settle.', '<b>Grab:</b> the hooks clamp hard (−66°), a short shake on contact.', '<b>Feel:</b> industrial — a salvage crane more than a creature.'] },
+];
+const grid = document.getElementById('grid');
+const stages = [];
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w * DPR; c.height = h * DPR; c.style.width = w + 'px'; c.style.height = h + 'px'; return c; }
+for (const o of OPTS) {
+  const d = document.createElement('div'); d.className = 'opt';
+  d.innerHTML = `<h3>${o.title}<small>${o.small}</small></h3><div class="tag">${o.tag}</div><div class="stages"></div><ul>${o.pts.map((p) => `<li>${p}</li>`).join('')}</ul>`;
+  const row = d.querySelector('.stages');
+  for (const titan of [true, false]) {
+    const w = titan ? 430 : 260, h = 300;
+    const box = document.createElement('div'); box.className = 'st';
+    const c = mk(w, h); box.appendChild(c);
+    const lab = document.createElement('span'); lab.textContent = titan ? 'TITAN' : 'EYE TENTACLE'; box.appendChild(lab);
+    row.appendChild(box);
+    stages.push({ ctx: c.getContext('2d'), w, h, kind: o.kind, titan });
+  }
+  grid.appendChild(d);
+}
+
+let playing = true, speed = 1, zoom = 2, clock = 0, last = performance.now();
+const frozen = /[#&]t=([\d.]+)/.exec(location.hash);
+if (frozen) { clock = parseFloat(frozen[1]); playing = false; }
+const zm = /[#&]zoom=(\d)/.exec(location.hash); if (zm) zoom = +zm[1];
+function phaseName(s) { let n = PHASES[0][1]; for (const [a, name] of PHASES) if (s >= a) n = name; return n; }
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) clock = (clock + dt / speed) % LOOP;
+  for (const st of stages) {
+    st.ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawStage(st.ctx, st.w, st.h, st.kind, st.titan, clock, zoom);
+  }
+  document.getElementById('phase').innerHTML = `<b>${clock.toFixed(1)} s</b> · ${phaseName(clock)}`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const bPlay = document.getElementById('bPlay');
+function setPlay(p) { playing = p; bPlay.textContent = p ? '❚❚ PAUSE' : '▶ PLAY'; bPlay.classList.toggle('on', p); }
+setPlay(playing);
+bPlay.onclick = () => setPlay(!playing);
+document.querySelectorAll('[data-speed]').forEach((b) => b.onclick = () => {
+  speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b));
+});
+document.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => { clock = +b.dataset.jump; setPlay(false); });
+document.querySelectorAll('[data-zoom]').forEach((b) => b.onclick = () => {
+  zoom = +b.dataset.zoom; document.querySelectorAll('[data-zoom]').forEach((x) => x.classList.toggle('on', x === b));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Extraction Card Flip Prototype — Zero Day Protocol R&D Lab</title>
+<!--
+  T102 refinements #6 / #7 (user, 13 Dec 2026 night): "card look is not okay need like metalic futuristic cards the flips
+  shold be like turn then the card transforms and rais up kinda design. we may need some options for this as well" and
+  "the cards mearging animation needs re work as well, need to refine that electic arc and that animation, or give me
+  brand new few options". Put on hold for the Lab redesign (case 249) on 14 Dec; built 14 Dec on the user's "yes build the
+  card samples page". Design samples only — nothing here is game code. The faces' numbers are the game's (DC +20 %,
+  SIZE +30 %, QC 3, CRIT QC 12); NOW = the cards and the merge as the app draws them today.
+-->
+<style>
+  :root { --cyan:#22d3ee; --qc:#c084fc; --dc:#eab308; --muted:#64748b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05060a; color:#cbd5e1; font-family:ui-monospace, Consolas, "Courier New", monospace; padding:18px 22px 60px; }
+  h1 { font-size:16px; color:var(--cyan); letter-spacing:.12em; margin:2px 0 6px; }
+  h2 { font-size:13px; color:#e2e8f0; letter-spacing:.14em; margin:34px 0 4px; border-top:1px solid #1e293b; padding-top:18px; }
+  .sub { font-size:12px; color:#8a9bb0; line-height:1.6; max-width:980px; }
+  .sub em { color:#e2e8f0; font-style:normal; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; font-size:12px; }
+  button { background:#0b1220; border:1px solid #1e3a4a; color:#94a3b8; padding:6px 10px; border-radius:8px; font:inherit; font-size:12px; cursor:pointer; }
+  button:hover { border-color:#2dd4bf77; }
+  button.on { border-color:var(--cyan); color:var(--cyan); background:#072028; }
+  .grid { display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; }
+  .opt { background:#080b12; border:1px solid #162232; border-radius:14px; padding:12px 14px 14px; width:470px; }
+  .opt.b { width:340px; }
+  .opt h3 { margin:0; font-size:13px; letter-spacing:.1em; color:#f1f5f9; }
+  .opt h3 small { color:var(--qc); font-size:11px; margin-left:6px; letter-spacing:.06em; }
+  .opt .tag { font-size:11px; color:#7f8ea3; margin:3px 0 10px; line-height:1.5; min-height:32px; }
+  .opt ul { margin:10px 0 0; padding-left:16px; font-size:11px; line-height:1.55; color:#94a3b8; }
+  .opt ul b { color:#cbd5e1; font-weight:normal; }
+  .opt .btns { display:flex; gap:6px; margin-top:10px; }
+  .stage { position:relative; height:180px; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:12px;
+           background: radial-gradient(ellipse at 50% 0%, rgba(34,211,238,.07), transparent 60%),
+                       repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 22px),
+                       repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 22px), #04060a; }
+  .bstage { position:relative; width:300px; height:330px; margin:0 auto; border-radius:10px; overflow:hidden; perspective:900px;
+            background: radial-gradient(ellipse at 50% 45%, rgba(234,179,8,.05), transparent 65%), #03050a; }
+  .bstage canvas { position:absolute; left:0; top:0; pointer-events:none; z-index:30; }
+  .shk { position:absolute; inset:0; }
+  .foot { font-size:11px; color:var(--muted); line-height:1.6; margin-top:30px; border-top:1px solid #1e293b; padding-top:12px; max-width:980px; }
+
+  /* ---------------------------------------------------------------- the card (all looks) */
+  .card { --w:92px; --h:129px; position:relative; width:var(--w); height:var(--h); perspective:700px; cursor:pointer; flex:0 0 auto; }
+  .bstage .card { position:absolute; cursor:default; }
+  .card .shd { position:absolute; left:10%; right:10%; bottom:-7px; height:12px; border-radius:50%; background:rgba(0,0,0,.75); filter:blur(5px); opacity:.55; }
+  .card .lift { position:absolute; inset:0; transform-style:preserve-3d; }
+  .card .turn { position:absolute; inset:0; transform-style:preserve-3d; }
+  .card.revealed .turn { transform:rotateY(180deg); }
+  .card .side { position:absolute; inset:0; border-radius:10px; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .card .front { transform:rotateY(180deg); }
+  .card .hl { position:absolute; inset:0; border-radius:10px; background:#fff; opacity:0; pointer-events:none; mix-blend-mode:screen; }
+  .emb { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:3; }
+  .sym { font-size:calc(var(--w)*.2); line-height:1.1; color:var(--t); }
+  .val { font-size:calc(var(--w)*.2); font-weight:bold; line-height:1.15; color:var(--t); white-space:nowrap; }
+  .lab { font-size:calc(var(--w)*.1); letter-spacing:.08em; color:var(--t); opacity:.88; margin-top:2px; white-space:nowrap; }
+  .glw { position:absolute; left:-5%; right:-5%; top:-32%; height:90%; border-radius:50%; background:var(--g); }
+  .L-chrome .glw, .L-holo .glw, .L-cart .glw, .L-prism .glw { top:-15%; height:95%; left:-20%; right:-20%; background:radial-gradient(ellipse at 50% 45%, var(--g), transparent 68%); }
+
+  /* NOW — today's card */
+  .L-now .back { background:#0b111b; border:1.5px solid #2f5a73; display:flex; align-items:center; justify-content:center; }
+  .L-now .back .k { position:absolute; width:7px; height:7px; border:0 solid rgba(34,211,238,.55); }
+  .k.tl { top:5px; left:5px; border-top-width:1.5px !important; border-left-width:1.5px !important; }
+  .k.tr { top:5px; right:5px; border-top-width:1.5px !important; border-right-width:1.5px !important; }
+  .k.bl { bottom:5px; left:5px; border-bottom-width:1.5px !important; border-left-width:1.5px !important; }
+  .k.bR { bottom:5px; right:5px; border-bottom-width:1.5px !important; border-right-width:1.5px !important; }
+  .L-now .dia { width:26px; height:26px; border:1.5px solid rgba(103,232,249,.42); background:rgba(34,211,238,.06); transform:rotate(45deg); display:flex; align-items:center; justify-content:center; }
+  .L-now .dia i { width:8px; height:8px; background:rgba(103,232,249,.55); }
+  .L-now .front { background:var(--bg); border:1.5px solid var(--b); }
+  .L-now .front.crit .plate::after { content:""; position:absolute; inset:3px; border-radius:7px; border:1.5px solid #c084fc; }
+  .L-now .plate { position:absolute; inset:0; overflow:hidden; }
+
+  /* A1 CHROME PLATE */
+  .L-chrome .side { background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.05) 1px 2px, transparent 2px 4px),
+      linear-gradient(135deg,#59636f 0%,#c9d2dc 16%,#4a535e 32%,#e6ecf2 50%,#4f5964 66%,#aab4bf 84%,#454d57 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 0 2px rgba(0,0,0,.45); }
+  .L-chrome .plate { position:absolute; inset:8px; border-radius:6px; overflow:hidden; }
+  .L-chrome .back .plate { background:linear-gradient(160deg,#1b222b,#0a0e14); box-shadow:inset 0 0 0 1px rgba(103,232,249,.5), inset 0 0 12px rgba(34,211,238,.22); }
+  .L-chrome .circ { position:absolute; inset:0; width:100%; height:100%; opacity:.55; }
+  .L-chrome .hex { position:absolute; left:50%; top:50%; width:44%; aspect-ratio:1/1.15; transform:translate(-50%,-50%);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background:linear-gradient(135deg,#e5e7eb,#6b7280 45%,#f8fafc 60%,#4b5563); display:flex; align-items:center; justify-content:center; }
+  .L-chrome .hexi { width:72%; height:72%; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background:radial-gradient(circle, #67e8f9 0 14%, #0e7490 15% 22%, #0b1118 24%); }
+  .L-chrome .front .plate { background:radial-gradient(ellipse at 50% 15%, var(--g), transparent 62%), var(--bg); box-shadow:inset 0 0 0 1px var(--b), inset 0 0 16px var(--g); }
+  .L-chrome .front.crit .plate { box-shadow:inset 0 0 0 1px #e9d5ff, inset 0 0 0 3px #c084fc, inset 0 0 18px var(--g); }
+  .L-chrome .front .val, .L-chrome .front .sym { text-shadow:0 0 8px var(--c); }
+  .L-chrome .sheen { position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.5) 50%, transparent 62%); transform:translateX(-130%); animation:sheen 4.6s ease-in-out infinite; mix-blend-mode:overlay; pointer-events:none; z-index:4; }
+  .L-chrome .flash { position:absolute; top:0; bottom:0; left:46%; width:8%; background:linear-gradient(90deg, transparent, #fff, transparent); opacity:0; z-index:5; }
+  .L-chrome:not(.revealed) .front .plate { opacity:0; transform:scale(.55); }
+  .L-chrome:not(.revealed) .front .emb { opacity:0; transform:translateY(10px) scale(.5); }
+  @keyframes sheen { 0%,55% { transform:translateX(-130%); } 85%,100% { transform:translateX(130%); } }
+
+  /* A2 HOLO FOIL */
+  .L-holo .side { background:#12161d; }
+  .L-holo .pat { position:absolute; inset:0; background:repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 6px); }
+  .L-holo .foil { position:absolute; inset:0; background:linear-gradient(115deg, transparent 22%, rgba(244,114,182,.30) 36%, rgba(94,234,212,.30) 47%, rgba(253,224,71,.24) 57%, rgba(129,140,248,.26) 64%, transparent 76%);
+    background-size:320% 320%; mix-blend-mode:screen; animation:foil 5.5s ease-in-out infinite alternate; pointer-events:none; }
+  .L-holo .frame { position:absolute; inset:0; border-radius:10px; padding:2px; background:linear-gradient(120deg,#5eead4,#a78bfa,#f472b6,#fde047,#5eead4); background-size:300% 300%;
+    animation:foil 6s linear infinite alternate; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; z-index:6; }
+  .L-holo .ring { position:absolute; left:50%; top:50%; width:46%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%;
+    border:2px solid rgba(226,232,240,.7); box-shadow:0 0 0 4px rgba(255,255,255,.06), inset 0 0 10px rgba(167,139,250,.4); display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--w)*.11); letter-spacing:.12em; color:#e2e8f0; font-weight:bold; }
+  .L-holo .front .plate { position:absolute; inset:3px; border-radius:8px; overflow:hidden; background:radial-gradient(ellipse at 50% 18%, var(--g), transparent 60%), var(--bg); }
+  .L-holo .front .foil { opacity:.55; }
+  .L-holo .front.crit .plate { box-shadow:inset 0 0 0 2px #c084fc; }
+  .L-holo .front .val { text-shadow:0 0 10px var(--c); }
+  .L-holo .scan { position:absolute; left:3px; right:3px; height:3px; top:0; background:#fff; box-shadow:0 0 10px 3px var(--c); opacity:0; z-index:7; }
+  .L-holo:not(.revealed) .front .plate { clip-path:inset(0 0 100% 0); }
+  @keyframes foil { 0% { background-position:0% 50%; } 100% { background-position:100% 50%; } }
+
+  /* A3 ARMORED CARTRIDGE */
+  .L-cart .side { background:linear-gradient(180deg,#3d4651,#252c35 42%,#1b2129); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.65); }
+  .L-cart .grip { position:absolute; top:6px; left:16%; right:16%; height:7%; border-radius:2px; background:repeating-linear-gradient(90deg,#10151b 0 2px,#4a5360 2px 4px); }
+  .L-cart .win { position:absolute; left:9%; right:9%; top:17%; bottom:17%; border-radius:5px; overflow:hidden; background:#06090d; box-shadow:inset 0 2px 7px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.09); }
+  .L-cart .sh { position:absolute; left:0; right:0; height:50%; z-index:4;
+    background:repeating-linear-gradient(135deg, rgba(234,179,8,.0) 0 7px, rgba(0,0,0,.18) 7px 9px), linear-gradient(180deg,#56606d,#2f3640); box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+  .L-cart .sh-top { top:0; border-bottom:1px solid #0b0f14; }
+  .L-cart .sh-bot { bottom:0; border-top:1px solid #0b0f14; }
+  .L-cart .seam { position:absolute; left:8%; right:8%; top:50%; height:2px; margin-top:-1px; background:rgba(34,211,238,.8); box-shadow:0 0 8px #22d3ee; z-index:5; }
+  .L-cart .foot { position:absolute; left:9%; right:9%; bottom:5%; display:flex; align-items:center; gap:3px; font-size:calc(var(--w)*.075); letter-spacing:.1em; color:#94a3b8; margin:0; border:0; padding:0; }
+  .L-cart .foot span { flex:1; white-space:nowrap; overflow:hidden; }
+  .L-cart .foot b { width:4px; height:4px; border-radius:50%; background:#155e75; box-shadow:0 0 3px #22d3ee; }
+  .L-cart .front .foot b { background:var(--c); box-shadow:0 0 5px var(--c); }
+  .L-cart .front .plate { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 30%, var(--g), transparent 70%), var(--bg); }
+  .L-cart .front.crit .win { box-shadow:inset 0 0 0 1.5px #c084fc, 0 0 0 1px rgba(255,255,255,.09); }
+  .L-cart .sym { font-size:calc(var(--w)*.17); } .L-cart .val { font-size:calc(var(--w)*.18); text-shadow:0 0 8px var(--c); } .L-cart .lab { display:none; }
+  .L-cart.revealed .front .sh-top { transform:translateY(-102%); }
+  .L-cart.revealed .front .sh-bot { transform:translateY(102%); }
+  .L-cart:not(.revealed) .front .emb { opacity:.3; transform:translateY(14px) scale(.7); }
+
+  /* A4 PRISM CORE */
+  .L-prism .side { background:conic-gradient(from 200deg,#4b5563,#e5e7eb,#6b7280,#f8fafc,#374151,#cbd5e1,#4b5563); }
+  .L-prism .front { background:conic-gradient(from 200deg,#3f3f46,var(--t),#52525b,#ffffff,#3f3f46,var(--c),#3f3f46); }
+  .L-prism .glass { position:absolute; inset:3px; border-radius:8px; overflow:hidden; background:radial-gradient(circle at 50% 35%, #111827, #030508 72%); }
+  .L-prism .gem { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1/1.15; transform:translate(-50%,-50%); clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    background:linear-gradient(135deg,#a5f3fc 0%,#22d3ee 30%,#0e7490 50%,#6366f1 72%,#c7d2fe 100%); animation:gem 6s linear infinite; }
+  .L-prism .facet { position:absolute; inset:0; background:conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.35) 0 60deg, transparent 60deg 120deg, rgba(0,0,0,.25) 120deg 180deg, transparent 180deg 240deg, rgba(255,255,255,.18) 240deg 300deg, transparent 300deg); }
+  .L-prism .k { position:absolute; width:9px; height:9px; border:0 solid rgba(165,243,252,.75); z-index:4; }
+  .L-prism .front .k { border-color:var(--t); }
+  .L-prism .rays { position:absolute; left:50%; top:50%; width:160%; aspect-ratio:1; transform:translate(-50%,-50%); opacity:.35;
+    background:repeating-conic-gradient(var(--g) 0 7deg, transparent 7deg 22deg); -webkit-mask:radial-gradient(circle, #000 10%, transparent 62%); mask:radial-gradient(circle, #000 10%, transparent 62%); }
+  .L-prism .front .glass { background:radial-gradient(circle at 50% 40%, var(--g), transparent 60%), radial-gradient(circle at 50% 35%, #111827, #030508 72%); }
+  .L-prism .front.crit .glass { box-shadow:inset 0 0 0 1.5px #c084fc; }
+  .L-prism .front .val { text-shadow:0 0 9px var(--c); }
+  .L-prism:not(.revealed) .front .emb { opacity:0; transform:rotate(-160deg) scale(0); }
+  .L-prism:not(.revealed) .front .rays { opacity:0; }
+  .L-prism:not(.revealed) .front .k.tl { opacity:0; transform:translate(-12px,-12px); }
+  .L-prism:not(.revealed) .front .k.tr { opacity:0; transform:translate(12px,-12px); }
+  .L-prism:not(.revealed) .front .k.bl { opacity:0; transform:translate(-12px,12px); }
+  .L-prism:not(.revealed) .front .k.bR { opacity:0; transform:translate(12px,12px); }
+  @keyframes gem { 0% { filter:hue-rotate(0deg) brightness(1); } 50% { filter:hue-rotate(40deg) brightness(1.25); } 100% { filter:hue-rotate(0deg) brightness(1); } }
+
+  .f-SIZE .val { font-size:calc(var(--w)*.18); }
+
+  /* YOUR PICK — A1's chrome card (idle shine) with A4's reveal (brackets snap in, the symbol spins in, rays) */
+  .L-pick .side { background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,.05) 1px 2px, transparent 2px 4px),
+      linear-gradient(135deg,#59636f 0%,#c9d2dc 16%,#4a535e 32%,#e6ecf2 50%,#4f5964 66%,#aab4bf 84%,#454d57 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 0 2px rgba(0,0,0,.45); }
+  .L-pick .plate { position:absolute; inset:8px; border-radius:6px; overflow:hidden; }
+  .L-pick .back .plate { background:linear-gradient(160deg,#1b222b,#0a0e14); box-shadow:inset 0 0 0 1px rgba(103,232,249,.5), inset 0 0 12px rgba(34,211,238,.22); }
+  .L-pick .circ { position:absolute; inset:0; width:100%; height:100%; opacity:.55; }
+  .L-pick .hex { position:absolute; left:50%; top:50%; width:44%; aspect-ratio:1/1.15; transform:translate(-50%,-50%);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background:linear-gradient(135deg,#e5e7eb,#6b7280 45%,#f8fafc 60%,#4b5563); display:flex; align-items:center; justify-content:center; }
+  .L-pick .hexi { width:72%; height:72%; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background:radial-gradient(circle, #67e8f9 0 14%, #0e7490 15% 22%, #0b1118 24%); }
+  .L-pick .front .plate { background:radial-gradient(circle at 50% 40%, var(--g), transparent 60%), var(--bg); box-shadow:inset 0 0 0 1px var(--b), inset 0 0 16px var(--g); }
+  .L-pick .front.crit .plate { box-shadow:inset 0 0 0 1px #e9d5ff, inset 0 0 0 3px #c084fc, inset 0 0 18px var(--g); }
+  .L-pick .front .val, .L-pick .front .sym { text-shadow:0 0 8px var(--c); }
+  .L-pick .sheen { position:absolute; inset:0; background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.5) 50%, transparent 62%); transform:translateX(-130%); animation:sheen 4.6s ease-in-out infinite; mix-blend-mode:overlay; pointer-events:none; z-index:4; }
+  .L-pick .k { position:absolute; width:8px; height:8px; border:0 solid var(--t); z-index:4; }
+  .L-pick .k.tl { top:4px; left:4px; } .L-pick .k.tr { top:4px; right:4px; } .L-pick .k.bl { bottom:4px; left:4px; } .L-pick .k.bR { bottom:4px; right:4px; }
+  .L-pick .rays { position:absolute; left:50%; top:50%; width:170%; aspect-ratio:1; transform:translate(-50%,-50%); opacity:.35;
+    background:repeating-conic-gradient(var(--g) 0 7deg, transparent 7deg 22deg); -webkit-mask:radial-gradient(circle, #000 10%, transparent 62%); mask:radial-gradient(circle, #000 10%, transparent 62%); }
+  .L-pick:not(.revealed) .front .emb { opacity:0; transform:rotate(-160deg) scale(0); }
+  .L-pick:not(.revealed) .front .rays { opacity:0; }
+  .L-pick:not(.revealed) .front .k.tl { opacity:0; transform:translate(-12px,-12px); }
+  .L-pick:not(.revealed) .front .k.tr { opacity:0; transform:translate(12px,-12px); }
+  .L-pick:not(.revealed) .front .k.bl { opacity:0; transform:translate(-12px,12px); }
+  .L-pick:not(.revealed) .front .k.bR { opacity:0; transform:translate(12px,12px); }
+  .opt.pick { border-color:#3b2a55; box-shadow:0 0 24px rgba(192,132,252,.08); }
+  .opt.wide { width:700px; }
+</style>
+
+  <meta name="description" content="Test the v1.1.8 Data Core Extraction card flip physics, foil shimmer, and match-three reveal states.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/extraction-cards.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Core Extraction Card Flip Prototype — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Test the v1.1.8 Data Core Extraction card flip physics, foil shimmer, and match-three reveal states.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/extraction-cards.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body>
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+<h1>EXTRACTION CARDS — LOOK · FLIP · MERGE SAMPLES</h1>
+<div class="sub">
+  Your T102 asks from the 13 Dec night list: <em>#6</em> "metalic futuristic cards, the flips shold be like turn then the card
+  transforms and rais up" and <em>#7</em> "refine that electic arc and that animation, or give me brand new few options".
+  <em>NOW</em> in each section is what the app does today. Tap a card to flip it. In section B, pick a card look up top. It applies to
+  every merge sample, so any look combines with any merge. Answer with e.g. <em>"A3 + B1"</em>, or mix parts of several.
+</div>
+<div class="bar">
+  <span>SPEED</span><button id="sp1" class="on">×1 (real)</button><button id="sp3">×3 slow-mo</button>
+</div>
+
+<h2>YOUR PICK (14 Dec) · A1 CARD + A4 REVEAL · DC → B1 · SIZE → B2 · QC → B3 PURPLE · CRIT QC → B3 RED + PURPLE</h2>
+<div class="sub">The combination you chose, for a last look before it goes into the app. Every reward kind merges its own way.</div>
+<div class="bar"><button id="playPick">▶ play the four merges</button></div>
+<div class="grid" id="gridP"></div>
+
+<h2>A · CARD LOOK + FLIP (turn → transform → rise)</h2>
+<div class="sub">Every new look: the card turns (0.4 s), the face <em>transforms</em> once it faces you (~0.35 s), then the card
+  <em>rises</em> and settles (0.56 s). About 1.1 s in all; today's flip takes 0.46 s. You can tap the next card while one is
+  still rising.</div>
+<div class="grid" id="gridA"></div>
+
+<h2>B · THE MERGE OF THE THREE MATCHED CARDS</h2>
+<div class="sub">The moment the 3rd matching card is up. The board is a real 4 × 3 deal with three DC cards matched. The other
+  cards fade, and the three merge into the reward card.</div>
+<div class="bar"><span>CARD LOOK</span><span id="lookB"></span><button id="playAll">▶ play all</button></div>
+<div class="grid" id="gridB"></div>
+
+<div class="foot">
+  <b>How it would be built in the app (no new libraries):</b> the card faces as Views + react-native-svg gradients (or one
+  Skia picture per card). The turn is <code>rotateY</code> with <code>perspective</code> on the native driver, with the face
+  swapped at 90° (today's scaleX squash exists because <code>backfaceVisibility</code> is unreliable on Android; a swap at
+  90° avoids it). The merge effects (bolts, particles, trails, rings) draw on one Skia canvas from one picture per frame,
+  the same way as the chamber and the vortex (CLAUDE.md §5.5). The CSS-only extras here (the foil shimmer, the brushed sheen)
+  become a gradient shader. Timings are the samples' and can be tuned after your pick.
+</div>
+
+<script>
+(() => {
+'use strict';
+let SPEED = 1;
+const $ = (s, el = document) => el.querySelector(s);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms * SPEED));
+const FACES = {
+  DC:   { sym:'Ɖ', val:'+20%', lab:'DC',      c:'#eab308', t:'#facc15', bg:'#181305', b:'#eab308', g:'rgba(234,179,8,.28)' },
+  SIZE: { sym:'▲', val:'+30%', lab:'SIZE',    c:'#ffffff', t:'#ffffff', bg:'#151922', b:'rgba(255,255,255,.82)', g:'rgba(255,255,255,.2)' },
+  QC:   { sym:'⟠', val:'3',    lab:'QC',      c:'#c084fc', t:'#d8b4fe', bg:'#170e24', b:'#c084fc', g:'rgba(192,132,252,.3)' },
+  CRIT: { sym:'⟠', val:'12',   lab:'CRIT QC', c:'#c084fc', t:'#e9d5ff', bg:'#1c0f2e', b:'#e9d5ff', g:'rgba(192,132,252,.46)' },
+};
+const K4 = '<div class="k tl"></div><div class="k tr"></div><div class="k bl"></div><div class="k bR"></div>';
+const CIRC = '<svg class="circ" viewBox="0 0 100 140" preserveAspectRatio="none" fill="none" stroke="rgba(103,232,249,.55)" stroke-width="1">' +
+  '<path d="M8 14 H34 L42 22 V40"/><path d="M92 20 H70 L62 28 V44"/><path d="M8 126 H30 L40 116 V98"/><path d="M92 120 H66 L58 112 V96"/>' +
+  '<path d="M50 8 V30"/><path d="M50 110 V132"/><circle cx="42" cy="42" r="2"/><circle cx="62" cy="46" r="2"/><circle cx="40" cy="96" r="2"/><circle cx="58" cy="94" r="2"/></svg>';
+
+function backHTML(look) {
+  switch (look) {
+    case 'now': return K4 + '<div class="dia"><i></i></div>';
+    case 'chrome': return '<div class="plate">' + CIRC + '<div class="hex"><div class="hexi"></div></div></div><div class="sheen"></div>';
+    case 'holo': return '<div class="pat"></div><div class="foil"></div><div class="ring">ZDP</div><div class="frame"></div>';
+    case 'cart': return '<div class="grip"></div><div class="win"><div class="sh sh-top"></div><div class="sh sh-bot"></div><div class="seam"></div></div><div class="foot"><span>ZDP·DATA</span><b></b><b></b><b></b></div>';
+    case 'prism': return '<div class="glass"><div class="gem"><div class="facet"></div></div>' + K4 + '</div>';
+    case 'pick': return '<div class="plate">' + CIRC + '<div class="hex"><div class="hexi"></div></div></div><div class="sheen"></div>';
+  }
+}
+function frontHTML(look, face) {
+  const f = FACES[face];
+  const core = `<div class="emb"><div class="sym">${f.sym}</div><div class="val">${f.val}</div><div class="lab">${f.lab}</div></div>`;
+  switch (look) {
+    case 'now': return `<div class="plate"><div class="glw"></div>${core}</div>`;
+    case 'chrome': return `<div class="plate"><div class="glw"></div>${core}</div><div class="flash"></div><div class="sheen"></div>`;
+    case 'holo': return `<div class="plate"><div class="glw"></div><div class="foil"></div>${core}</div><div class="scan"></div><div class="frame"></div>`;
+    case 'cart': return `<div class="grip"></div><div class="win"><div class="plate"><div class="glw"></div>${core}</div><div class="sh sh-top"></div><div class="sh sh-bot"></div></div><div class="foot"><span>${f.lab}</span><b></b><b></b><b></b></div>`;
+    case 'prism': return `<div class="glass"><div class="rays"></div>${core}${K4}</div>`;
+    case 'pick': return `<div class="plate"><div class="rays"></div>${core}${K4}</div><div class="sheen"></div>`;
+  }
+}
+function makeCard(look, face, revealed, w) {
+  const f = FACES[face];
+  const el = document.createElement('div');
+  el.className = `card L-${look}` + (revealed ? ' revealed' : '');
+  el.dataset.look = look;
+  if (w) { el.style.setProperty('--w', w + 'px'); el.style.setProperty('--h', Math.round(w * 1.4) + 'px'); }
+  el.innerHTML = `<div class="shd"></div><div class="lift"><div class="turn">` +
+    `<div class="side back">${backHTML(look)}</div>` +
+    `<div class="side front f-${face}${face === 'CRIT' ? ' crit' : ''}" style="--c:${f.c};--t:${f.t};--bg:${f.bg};--b:${f.b};--g:${f.g}">${frontHTML(look, face)}</div>` +
+    `</div></div><div class="hl"></div>`;
+  return el;
+}
+
+// ------------------------------------------------------------------------------------------- A: the flips
+function animator(card) {
+  card._a = card._a || [];
+  return (el, frames, dur, easing = 'linear', delay = 0) => {
+    if (!el) return Promise.resolve();
+    const an = el.animate(frames, { duration: dur * SPEED, delay: delay * SPEED, easing, fill: 'forwards' });
+    card._a.push(an);
+    return an.finished.catch(() => {});
+  };
+}
+function settle(card) { (card._a || []).forEach(a => a.cancel()); card._a = []; }
+function resetCard(card) { settle(card); card.classList.remove('revealed'); card._busy = false; }
+
+const TX = {
+  pick: (c, a) => TX.prism(c, a),
+  chrome: (c, a) => {
+    const f = $('.front', c);
+    a($('.flash', f), [{ opacity: 0, transform: 'scaleX(.2)' }, { opacity: 1, transform: 'scaleX(1)', offset: .3 }, { opacity: 0, transform: 'scaleX(1.8)' }], 320, 'ease-out');
+    a($('.plate', f), [{ opacity: 0, transform: 'scale(.55)', filter: 'brightness(2.4)' }, { opacity: 1, transform: 'scale(1.05)', filter: 'brightness(1.4)', offset: .65 }, { opacity: 1, transform: 'scale(1)', filter: 'brightness(1)' }], 320, 'ease-out');
+    return a($('.emb', f), [{ opacity: 0, transform: 'translateY(10px) scale(.5)' }, { opacity: 1, transform: 'translateY(-5px) scale(1.18)', offset: .7 }, { opacity: 1, transform: 'none' }], 380, 'ease-out', 90);
+  },
+  holo: (c, a) => {
+    const f = $('.front', c);
+    a($('.scan', f), [{ top: '0%', opacity: 1 }, { top: '97%', opacity: 1, offset: .92 }, { top: '97%', opacity: 0 }], 400, 'linear');
+    a($('.plate', f), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 370, 'linear');
+    return a($('.emb', f), [{ transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: .85 }, { transform: 'scale(1)' }], 470, 'ease-out');
+  },
+  cart: (c, a) => {
+    const f = $('.front', c);
+    a($('.sh-top', f), [{ transform: 'translateY(0)' }, { transform: 'translateY(4%)', offset: .22 }, { transform: 'translateY(-102%)' }], 400, 'cubic-bezier(.6,0,.2,1)');
+    a($('.sh-bot', f), [{ transform: 'translateY(0)' }, { transform: 'translateY(-4%)', offset: .22 }, { transform: 'translateY(102%)' }], 400, 'cubic-bezier(.6,0,.2,1)');
+    return a($('.emb', f), [{ opacity: .3, transform: 'translateY(14px) scale(.7)' }, { opacity: 1, transform: 'translateY(-4px) scale(1.12)', offset: .7 }, { opacity: 1, transform: 'none' }], 380, 'ease-out', 170);
+  },
+  prism: (c, a) => {
+    const f = $('.front', c);
+    const off = { tl: [-12, -12], tr: [12, -12], bl: [-12, 12], bR: [12, 12] };
+    Object.keys(off).forEach((k, i) => a($('.k.' + k, f), [{ opacity: 0, transform: `translate(${off[k][0]}px,${off[k][1]}px)` }, { opacity: 1, transform: 'none' }], 240, 'cubic-bezier(.2,.9,.3,1.2)', i * 40));
+    a($('.rays', f), [{ opacity: 0, transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(25deg) scale(1.1)', offset: .35 }, { opacity: .35, transform: 'translate(-50%,-50%) rotate(45deg) scale(1)' }], 620, 'ease-out', 60);
+    return a($('.emb', f), [{ opacity: 0, transform: 'rotate(-160deg) scale(0)' }, { opacity: 1, transform: 'rotate(10deg) scale(1.15)', offset: .75 }, { opacity: 1, transform: 'none' }], 440, 'ease-out', 40);
+  },
+};
+
+async function flipCard(card) {
+  if (card.classList.contains('revealed') || card._busy) return;
+  card._busy = true;
+  const a = animator(card);
+  const lift = $('.lift', card), turn = $('.turn', card), shd = $('.shd', card);
+  const look = card.dataset.look;
+  if (look === 'now') {
+    a(lift, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-9px) scale(1.1)', offset: .38 }, { transform: 'translateY(0) scale(1)' }], 460, 'ease-out');
+    await a(turn, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], 460, 'cubic-bezier(.33,1,.68,1)');
+  } else {
+    a(lift, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-6px) scale(1.04)' }], 400, 'ease-out');
+    await a(turn, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], 400, 'cubic-bezier(.55,0,.25,1)');
+    const tx = TX[look](card, a);
+    await sleep(150);
+    a(shd, [{ transform: 'scale(1)', opacity: .55 }, { transform: 'scale(.72)', opacity: .28, offset: .4 }, { transform: 'scale(1)', opacity: .55 }], 560, 'ease-out');
+    const rise = a(lift, [{ transform: 'translateY(-6px) scale(1.04)' }, { transform: 'translateY(-18px) scale(1.1)', offset: .4 }, { transform: 'translateY(0) scale(1)' }], 560, 'cubic-bezier(.3,.7,.3,1)');
+    await Promise.all([tx, rise]);
+  }
+  card.classList.add('revealed');
+  settle(card);
+  card._busy = false;
+}
+
+const A_OPTS = [
+  { look: 'now', id: 'NOW', name: 'TODAY’S CARD', tag: 'For comparison: flat dark card with cyan brackets, a scaleX squash flip with a small lift (0.46 s).',
+    notes: ['Flat colours, no metal, no light play.', 'The flip and the lift happen together; nothing transforms after the turn.'] },
+  { look: 'chrome', id: 'A1', name: 'CHROME PLATE', tag: 'Brushed-steel card, a dark inlay with an etched circuit and a chrome hex badge; a light sweep runs over it now and then.',
+    notes: ['<b>Turn</b>: the steel turns over. The face is an empty steel frame at first.', '<b>Transform</b>: a light slit flashes down the middle and the reward inlay blooms out of it (over-bright, then settles). The symbol pops up from below.', '<b>Rise</b>: lifts 18 px, scales 1.1, its shadow shrinks, then it settles.'] },
+  { look: 'holo', id: 'A2', name: 'HOLO FOIL', tag: 'Gunmetal card with an iridescent foil sheen and a rainbow-edged frame, like a rare trading card.',
+    notes: ['<b>Turn</b>: the foil card turns over to a blank foil face.', '<b>Transform</b>: a bright scan line runs top to bottom and <i>prints</i> the reward behind it.', '<b>Rise</b>: as A1. The foil keeps shimmering on the face afterwards.'] },
+  { look: 'cart', id: 'A3', name: 'ARMORED CARTRIDGE', tag: 'A heavy metal data cartridge: a grip ridge, a recessed window with closed blast shutters, status LEDs and a label strip.',
+    notes: ['<b>Turn</b>: the cartridge turns over with its shutters still shut.', '<b>Transform</b>: the shutters unlock (a small jolt) and split open up / down. The reward glows in the window and pushes up. The LEDs take the reward colour and the strip shows its name.', '<b>Rise</b>: as A1. The most physical, "loot crate" feel.'] },
+  { look: 'prism', id: 'A4', name: 'PRISM CORE', tag: 'Black glass in a polished chrome frame, a faceted crystal gem in the middle that shifts colour slowly.',
+    notes: ['<b>Turn</b>: it turns to a dark glass face.', '<b>Transform</b>: four corner brackets snap in from outside, the reward symbol spins in from nothing, and light rays burst behind it and stay as a soft halo.', '<b>Rise</b>: as A1. The frame takes the reward\'s colour.'] },
+];
+
+function buildA() {
+  const grid = $('#gridA');
+  A_OPTS.forEach(o => {
+    const p = document.createElement('div');
+    p.className = 'opt';
+    p.innerHTML = `<h3>${o.id} · ${o.name}${o.look === 'now' ? '<small>(today)</small>' : ''}</h3><div class="tag">${o.tag}</div><div class="stage"></div>` +
+      `<div class="btns"><button class="fa">↻ flip all</button><button class="rs">reset</button></div><ul>${o.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+    const st = $('.stage', p);
+    const cards = ['DC', 'SIZE', 'QC', 'CRIT'].map(face => { const c = makeCard(o.look, face, false); c.addEventListener('click', () => flipCard(c)); st.appendChild(c); return c; });
+    $('.fa', p).onclick = async () => { cards.forEach(resetCard); for (const c of cards) { flipCard(c); await sleep(260); } };
+    $('.rs', p).onclick = () => cards.forEach(resetCard);
+    grid.appendChild(p);
+  });
+}
+
+// ------------------------------------------------------------------------------------------- B: the merges
+const BW = 62, BH = 87, BG = 7, SW = 300, SH = 330;
+const OX = (SW - (4 * BW + 3 * BG)) / 2, OY = 24;
+const BOARD = { 1: 'DC', 6: 'DC', 11: 'DC', 3: 'SIZE', 8: 'QC' };
+const OTHER = { DC: ['SIZE', 'QC'], SIZE: ['DC', 'QC'], QC: ['DC', 'SIZE'], CRIT: ['QC', 'DC'] };
+const boardFor = (kind) => ({ 1: kind, 6: kind, 11: kind, 3: OTHER[kind][0], 8: OTHER[kind][1] });
+// per kind: the effect colour, a glow, the particle palette, the orb's halo colours
+const KIND = {
+  DC:   { col: '#eab308', glow: 'rgba(234,179,8,.55)',   spark: '#fde68a', pal: ['#ffffff', '#facc15', '#eab308'], orb: ['rgba(250,204,21,.9)'] },
+  SIZE: { col: '#e2e8f0', glow: 'rgba(226,232,240,.5)',  spark: '#f8fafc', pal: ['#ffffff', '#e2e8f0', '#94a3b8'], orb: ['rgba(226,232,240,.9)'] },
+  QC:   { col: '#c084fc', glow: 'rgba(192,132,252,.55)', spark: '#e9d5ff', pal: ['#ffffff', '#d8b4fe', '#c084fc', '#a855f7'], orb: ['rgba(192,132,252,.9)'] },
+  CRIT: { col: '#ef4444', glow: 'rgba(239,68,68,.5)',    spark: '#fecaca', pal: ['#ffffff', '#ef4444', '#f87171', '#c084fc', '#a855f7'], orb: ['rgba(239,68,68,.85)', 'rgba(192,132,252,.85)'] },
+};
+const WIN = [1, 6, 11];
+const COL = '#eab308';
+const cpos = (i) => ({ x: OX + (i % 4) * (BW + BG) + BW / 2, y: OY + Math.floor(i / 4) * (BH + BG) + BH / 2 });
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, u) => a + (b - a) * u;
+const eOut = (u) => 1 - Math.pow(1 - u, 3);
+const eIn = (u) => u * u * u;
+const eIO = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const eBack = (u, s = 1.6) => 1 + (s + 1) * Math.pow(u - 1, 3) + s * Math.pow(u - 1, 2);
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function setT(el, o) {
+  const { x = 0, y = 0, s = 1, sx = 1, r = 0, op = 1 } = o;
+  el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * sx},${s})`;
+  el.style.opacity = op;
+}
+const hl = (el, v) => { $('.hl', el).style.opacity = v; };
+
+function boardEnv(panel, look, kind = 'DC') {
+  const BOARD = boardFor(kind);
+  const st = $('.bstage', panel);
+  st.innerHTML = '';
+  const shk = document.createElement('div');
+  shk.className = 'shk';
+  st.appendChild(shk);
+  const win = [], others = [];
+  for (let i = 0; i < 12; i++) {
+    const face = BOARD[i] || 'DC';
+    const c = makeCard(look, face, !!BOARD[i], BW);
+    const p = cpos(i);
+    c.style.left = (p.x - BW / 2) + 'px';
+    c.style.top = (p.y - BH / 2) + 'px';
+    shk.appendChild(c);
+    (WIN.includes(i) ? win : others).push(c);
+  }
+  const base = WIN.map(cpos);
+  const cen = { x: (base[0].x + base[1].x + base[2].x) / 3, y: (base[0].y + base[1].y + base[2].y) / 3 };
+  const RW = 80;
+  const res = makeCard(look, kind, true, RW);
+  res.style.left = (cen.x - RW / 2) + 'px';
+  res.style.top = (cen.y - RW * .7) + 'px';
+  res.style.zIndex = 20;
+  res.style.opacity = 0;
+  shk.appendChild(res);
+  const cv = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = SW * dpr; cv.height = SH * dpr;
+  cv.style.width = SW + 'px'; cv.style.height = SH + 'px';
+  st.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { st, shk, win, others, base, cen, res, ctx, RW, kind, ...KIND[kind] };
+}
+function fadeOthers(E, t) { const u = eOut(seg(t, 0, 350)); E.others.forEach(c => setT(c, { s: 1 - .08 * u, op: 1 - .88 * u })); }
+function placeWin(E, i, p, o = {}) { setT(E.win[i], { x: p.x - E.base[i].x, y: p.y - E.base[i].y, ...o }); }
+
+// canvas helpers
+function stroke(ctx, pts, color, w, alpha, blur = 0) {
+  if (pts.length < 2) return;
+  ctx.save();
+  ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke(); ctx.restore();
+}
+function glowBolt(ctx, pts, color, w, alpha) {
+  stroke(ctx, pts, color, w * 3.2, alpha * .28, 16);
+  stroke(ctx, pts, color, w * 1.4, alpha * .9, 6);
+  stroke(ctx, pts, '#ffffff', w * .55, alpha);
+}
+function jagged(a, b, n, amp) {
+  const pts = [a];
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  for (let k = 1; k < n; k++) { const u = k / n, o = rnd(-amp, amp); pts.push({ x: a.x + dx * u + nx * o, y: a.y + dy * u + ny * o }); }
+  pts.push(b);
+  return pts;
+}
+function mpd(a, b, disp, depth) {
+  if (depth === 0) return [a, b];
+  const m = { x: (a.x + b.x) / 2 + rnd(-disp, disp), y: (a.y + b.y) / 2 + rnd(-disp, disp) };
+  const l = mpd(a, m, disp / 2, depth - 1), r = mpd(m, b, disp / 2, depth - 1);
+  return l.concat(r.slice(1));
+}
+function partial(pts, p) {
+  if (p >= 1) return pts;
+  const L = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); L.push(d); tot += d; }
+  let want = tot * p; const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (want >= L[i - 1]) { out.push(pts[i]); want -= L[i - 1]; continue; }
+    const u = want / (L[i - 1] || 1);
+    out.push({ x: lerp(pts[i - 1].x, pts[i].x, u), y: lerp(pts[i - 1].y, pts[i].y, u) });
+    break;
+  }
+  return out;
+}
+function ring(ctx, x, y, r, w, color, alpha) {
+  if (alpha <= 0 || r <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.shadowColor = color; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+}
+function blob(ctx, x, y, r, color, alpha) {
+  if (alpha <= 0 || r <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function flash(ctx, alpha, x = SW / 2, y = SH / 2) { blob(ctx, x, y, 230, '#fff8e1', alpha); blob(ctx, x, y, 70, '#ffffff', alpha); }
+function perimeter(c, w, h, jit) {
+  const pts = [], x0 = c.x - w / 2, y0 = c.y - h / 2, step = 6;
+  const push = (x, y) => pts.push({ x: x + rnd(-jit, jit), y: y + rnd(-jit, jit) });
+  for (let x = x0; x <= x0 + w; x += step) push(x, y0);
+  for (let y = y0; y <= y0 + h; y += step) push(x0 + w, y);
+  for (let x = x0 + w; x >= x0; x -= step) push(x, y0 + h);
+  for (let y = y0 + h; y >= y0; y -= step) push(x0, y);
+  pts.push(pts[0]);
+  return pts;
+}
+function sparks(color = '#fde68a') {
+  const list = [];
+  return {
+    add(x, y, n, sp = 120) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), v = rnd(sp * .4, sp); list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(220, 420), age: 0 }); } },
+    draw(ctx, dt) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const s = list[i]; s.age += dt; if (s.age > s.life) { list.splice(i, 1); continue; }
+        const px = s.x, py = s.y; s.x += s.vx * dt / 1000; s.y += s.vy * dt / 1000; s.vy += 160 * dt / 1000;
+        stroke(ctx, [{ x: px, y: py }, { x: s.x, y: s.y }], color, 1.4, 1 - s.age / s.life, 6);
+      }
+    },
+  };
+}
+
+// --- the merges: each a factory (fresh state per play) → { dur, update(t, dt) }
+const B_OPTS = [
+  { id: 'NOW', name: 'TODAY’S ARC', tag: 'For comparison: straight jagged bolts that flicker, then the three slide together and a burst.',
+    notes: ['0–0.42 s bolts between the three; 0.42–0.96 s slide to the middle; burst + the result.', 'Thin, straight, uniform zig-zags with no build-up or impact. This is the part you called rough.'],
+    make: (E) => {
+      let last = -1e9, bolts = [];
+      return { dur: 1500, update(t) {
+        const ctx = E.ctx; ctx.clearRect(0, 0, SW, SH); fadeOthers(E, t);
+        const g = eIO(seg(t, 420, 960));
+        const P = E.base.map((b, i) => ({ x: lerp(b.x, E.cen.x, g) + (t < 420 ? Math.sin(t * .09 + i) * 1.5 : 0), y: lerp(b.y, E.cen.y, g) + (t < 420 ? Math.cos(t * .11 + i) * 1.2 : 0) }));
+        P.forEach((p, i) => placeWin(E, i, p, { s: 1 + .06 * g, op: g < .78 ? 1 : 1 - (g - .78) / .22 }));
+        if (t < 700) {
+          if (t - last > 50) { last = t; bolts = [jagged(P[0], P[1], 6, 7), jagged(P[1], P[2], 6, 7)]; }
+          const fl = [.45, 1, .7, .35, 1][Math.floor(t / 45) % 5];
+          bolts.forEach(b => { stroke(ctx, b, E.col, 7, .28 * fl); stroke(ctx, b, '#fff', 2.2, fl); });
+        }
+        const bu = seg(t, 930, 1350);
+        if (t >= 930) { ring(ctx, E.cen.x, E.cen.y, 10 + 100 * eOut(bu), 3, E.col, 1 - bu); setT(E.res, { s: .84 + .16 * eBack(seg(t, 930, 1350), 1.2), op: seg(t, 930, 1100) }); }
+      } };
+    } },
+  { id: 'B1', name: 'REFINED ARC', tag: 'Your arc, refined. A charge build-up, branching bolts that crawl card to card, rising tension, then a hard snap and a shockwave.',
+    notes: ['<b>Charge</b> (0.6 s): the three lift, electricity crawls round their edges.', '<b>Bridge</b> (0.6 s): a branching bolt crawls 1 → 2, then 2 → 3, with sparks where it lands.', '<b>Tension</b> (0.4 s): the bolts thicken, the cards shake and glow white, pulled together.', '<b>Snap</b>: they slam into one. White flash, shock ring, the reward card pops out with crackle round it.'],
+    make: (E) => {
+      const S = sparks(E.spark); let last = -1e9, boltA = null, boltB = null, brA = [], brB = [], hitA = false, hitB = false;
+      const mkBranches = (pts) => { const out = []; for (let k = 0; k < 3; k++) { const p = pts[Math.floor(rnd(2, pts.length - 2))]; const a = rnd(0, Math.PI * 2), L = rnd(9, 18); out.push(mpd(p, { x: p.x + Math.cos(a) * L, y: p.y + Math.sin(a) * L }, 5, 2)); } return out; };
+      return { dur: 2700, update(t, dt) {
+        const ctx = E.ctx; ctx.clearRect(0, 0, SW, SH); fadeOthers(E, t);
+        const ch = eOut(seg(t, 0, 600)), ten = seg(t, 1250, 1650), snap = eIn(seg(t, 1650, 1880));
+        const pull = .14 * eIO(ten);
+        const P = E.base.map((b, i) => {
+          const shake = (t > 1100 && t < 1880) ? (1 + 2.5 * ten) : 0;
+          const x0 = lerp(b.x, E.cen.x, pull), y0 = lerp(b.y, E.cen.y, pull) - 4 * ch;
+          return { x: lerp(x0, E.cen.x, snap) + rnd(-shake, shake), y: lerp(y0, E.cen.y, snap) + rnd(-shake, shake) };
+        });
+        const gone = t >= 1880;
+        P.forEach((p, i) => { placeWin(E, i, p, { s: (1 + .06 * ch) * (1 - .1 * snap), op: gone ? 0 : 1 }); hl(E.win[i], .5 * ten + .4 * snap); });
+        if (!gone) {
+          // edge crackle
+          if (ch > 0) P.forEach((p) => { const per = perimeter(p, BW * (1 + .06 * ch), BH * (1 + .06 * ch), 1.4 + ten * 1.5); stroke(ctx, per, E.col, 3, .35 * ch, 10); stroke(ctx, per, '#fff', .9, .7 * ch * (.6 + .4 * Math.random())); });
+          if (t - last > 60) { last = t; boltA = mpd(P[0], P[1], 16 + 8 * ten, 5); boltB = mpd(P[1], P[2], 16 + 8 * ten, 5); brA = mkBranches(boltA); brB = mkBranches(boltB); }
+          const pA = eOut(seg(t, 600, 900)), pB = eOut(seg(t, 900, 1200));
+          const w = 1.6 + 2.2 * ten;
+          if (pA > 0) { glowBolt(ctx, partial(boltA, pA), E.col, w, 1); if (pA >= 1) brA.forEach(b => glowBolt(ctx, b, E.col, .7, .8)); }
+          if (pB > 0) { glowBolt(ctx, partial(boltB, pB), E.col, w, 1); if (pB >= 1) brB.forEach(b => glowBolt(ctx, b, E.col, .7, .8)); }
+          if (pA >= 1 && !hitA) { hitA = true; S.add(P[1].x, P[1].y, 14); }
+          if (pB >= 1 && !hitB) { hitB = true; S.add(P[2].x, P[2].y, 14); }
+        }
+        if (gone) {
+          const u = seg(t, 1880, 2100); flash(ctx, .9 * (1 - u), E.cen.x, E.cen.y);
+          const r = seg(t, 1880, 2350); ring(ctx, E.cen.x, E.cen.y, 12 + 150 * eOut(r), 6 * (1 - r) + .5, E.col, 1 - r);
+          if (t - dt < 1880) S.add(E.cen.x, E.cen.y, 26, 220);
+          setT(E.res, { s: .5 + .5 * eBack(seg(t, 1880, 2300)), op: seg(t, 1880, 1960) });
+          const cr = 1 - seg(t, 2100, 2650);
+          if (cr > 0) { const per = perimeter(E.cen, E.RW, E.RW * 1.4, 1.6); stroke(ctx, per, E.col, 3, .3 * cr, 10); stroke(ctx, per, '#fff', .9, .8 * cr * Math.random()); }
+        }
+        S.draw(ctx, dt);
+      } };
+    } },
+  { id: 'B2', name: 'MAGNETIC STACK', tag: 'No lightning. The cards behave like heavy metal plates: they lift, fly into a stack one by one with a clunk, spin as one, and fuse with a glint.',
+    notes: ['<b>Lift</b>: the three rise with a slight tilt.', '<b>Stack</b>: one after another they fly to the middle (0.2 s apart) and land with a clunk: a small board shake, a ring, sparks.', '<b>Lock</b>: the stack straightens and turns over once as one card.', '<b>Fuse</b>: a white glint sweeps across, a ring pulse, the reward card settles.'],
+    make: (E) => {
+      const S = sparks(E.spark); const landed = [false, false, false]; const tilt = [-5, 4, -3], fan = [-10, 0, 10];
+      let shakeT = -1e9;
+      return { dur: 2400, update(t, dt) {
+        const ctx = E.ctx; ctx.clearRect(0, 0, SW, SH); fadeOthers(E, t);
+        const lift = eOut(seg(t, 0, 350)), lock = eIO(seg(t, 1050, 1550));
+        const spin = eIO(seg(t, 1100, 1550));
+        const sx = Math.max(.06, Math.abs(Math.cos(spin * Math.PI)));
+        const fused = t >= 1650;
+        E.win.forEach((el, i) => {
+          const f = eIO(seg(t, 350 + i * 200, 350 + i * 200 + 360));
+          const from = { x: E.base[i].x, y: E.base[i].y - 6 * lift };
+          const to = { x: E.cen.x, y: E.cen.y - i * 3 * (1 - lock) };
+          const p = { x: lerp(from.x, to.x, f), y: lerp(from.y, to.y, f) - Math.sin(f * Math.PI) * 26 };
+          const r = lerp(tilt[i] * lift, fan[i], f) * (1 - lock);
+          placeWin(E, i, p, { s: (1 + .1 * lift) * (1 + .08 * lock), sx: spin > 0 ? sx : 1, r, op: fused ? 0 : 1 });
+          el.style.zIndex = 10 + i;
+          if (f >= 1 && !landed[i]) { landed[i] = true; shakeT = t; S.add(E.cen.x, E.cen.y + BH * .5, 10, 140); }
+        });
+        const sh = seg(t, shakeT, shakeT + 130);
+        const amp = sh < 1 ? 2.2 * (1 - sh) : 0;
+        E.shk.style.transform = `translate(${rnd(-amp, amp)}px,${rnd(-amp, amp)}px)`;
+        if (sh < 1) ring(ctx, E.cen.x, E.cen.y, 30 + 40 * eOut(sh), 2, '#e2e8f0', .7 * (1 - sh));
+        const gl = seg(t, 1550, 1800);
+        if (gl > 0 && gl < 1) {
+          const x = E.cen.x - 60 + 120 * gl;
+          ctx.save(); ctx.globalAlpha = .9 * Math.sin(gl * Math.PI); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.shadowColor = '#fff'; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.moveTo(x - 20, E.cen.y + 60); ctx.lineTo(x + 20, E.cen.y - 60); ctx.stroke(); ctx.restore();
+        }
+        if (t >= 1600) { const r = seg(t, 1600, 2100); ring(ctx, E.cen.x, E.cen.y, 40 + 120 * eOut(r), 4 * (1 - r) + .5, E.col, 1 - r); blob(ctx, E.cen.x, E.cen.y, 90, E.glow, .8 * (1 - r)); }
+        if (fused) setT(E.res, { s: 1.18 - .18 * eOut(seg(t, 1650, 2000)), op: seg(t, 1650, 1720) });
+        S.draw(ctx, dt);
+      } };
+    } },
+  { id: 'B3', name: 'DATA STREAM', tag: 'The three cards dissolve into streams of glowing data that spiral into one point; the reward card is printed out of it.',
+    notes: ['<b>Charge</b>: the three brighten.', '<b>Dissolve</b> (0.8 s): each card burns away top to bottom into particles that spiral into the middle.', '<b>Core</b>: the particles feed a pulsing orb.', '<b>Print</b>: a scan line writes the reward card out of the orb.'],
+    make: (E) => {
+      const parts = []; let energy = 0;
+      return { dur: 2500, update(t, dt) {
+        const ctx = E.ctx; ctx.clearRect(0, 0, SW, SH); fadeOthers(E, t);
+        const br = seg(t, 0, 300), dis = seg(t, 300, 1100);
+        E.win.forEach((el, i) => {
+          hl(el, .45 * br * (1 - dis));
+          el.style.clipPath = dis > 0 ? `inset(${dis * 100}% 0 0 0)` : '';
+          placeWin(E, i, E.base[i], { op: dis >= 1 ? 0 : 1 });
+          if (dis > 0 && dis < 1) {
+            const y = E.base[i].y - BH / 2 + dis * BH;
+            for (let k = 0; k < 7; k++) { const x = E.base[i].x + rnd(-BW / 2, BW / 2); parts.push({ x, y, h: [{ x, y }], col: E.pal[Math.floor(Math.random() * E.pal.length)], sp: rnd(70, 140) }); }
+          }
+        });
+        const acc = 1 + 3 * seg(t, 300, 1300) + 6 * seg(t, 1300, 1600);
+        const late = 1 - seg(t, 1550, 1800);
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const p = parts[i];
+          const dx = E.cen.x - p.x, dy = E.cen.y - p.y, d = Math.hypot(dx, dy) || 1;
+          const v = p.sp * acc * dt / 1000;
+          p.x += (dx / d * .8 - dy / d * .75) * v; p.y += (dy / d * .8 + dx / d * .75) * v;
+          p.h.push({ x: p.x, y: p.y }); if (p.h.length > 6) p.h.shift();
+          if (d < 6) { parts.splice(i, 1); energy++; continue; }
+          if (late <= 0) { parts.splice(i, 1); continue; }
+          stroke(ctx, p.h, p.col, 1.6, .9 * late, 6);
+        }
+        const orbIn = Math.min(1, energy / 220), prt = seg(t, 1550, 2150);
+        const orbR = (6 + 18 * orbIn) * (1 + .12 * Math.sin(t / 60)) * (1 - .8 * prt);
+        if (energy > 0 && prt < 1) { const oa = 1 - prt; E.orb.forEach((oc, j) => { const a = t / 260 + j * Math.PI; const off = E.orb.length > 1 ? orbR * .5 : 0; blob(ctx, E.cen.x + Math.cos(a) * off, E.cen.y + Math.sin(a) * off, orbR * 3, oc, .7 * oa); }); blob(ctx, E.cen.x, E.cen.y, orbR, '#ffffff', .95 * oa); }
+        if (t >= 1550) {
+          E.res.style.opacity = 1; E.res.style.transform = 'none';
+          E.res.style.clipPath = `inset(0 0 ${(1 - prt) * 100}% 0)`;
+          if (prt < 1) {
+            const y = E.cen.y - E.RW * .7 + prt * E.RW * 1.4;
+            stroke(ctx, [{ x: E.cen.x - E.RW / 2 - 6, y }, { x: E.cen.x + E.RW / 2 + 6, y }], E.col, 3, .9, 14);
+            stroke(ctx, [{ x: E.cen.x - E.RW / 2 - 6, y }, { x: E.cen.x + E.RW / 2 + 6, y }], '#fff', 1.2, 1);
+          }
+        }
+      } };
+    } },
+  { id: 'B4', name: 'ORBIT COLLAPSE', tag: 'The three cards are pulled into an orbit round a centre point, spin faster and faster with light trails, and collapse into the reward.',
+    notes: ['<b>Pull</b> (0.4 s): the three leave the board onto a circle round the middle.', '<b>Orbit</b> (1.2 s): they circle faster and faster, shrink and turn edge-on, drawing gold light trails.', '<b>Collapse</b>: they vanish into the centre in a flash and a shock ring.', '<b>Reveal</b>: the reward card bursts out to full size.'],
+    make: (E) => {
+      const ang = E.base.map(b => Math.atan2(b.y - E.cen.y, b.x - E.cen.x)); const R0 = 78; const hist = [[], [], []]; let rot = 0;
+      return { dur: 2400, update(t, dt) {
+        const ctx = E.ctx; ctx.clearRect(0, 0, SW, SH); fadeOthers(E, t);
+        const pull = eIO(seg(t, 0, 400)), u = seg(t, 400, 1600);
+        rot += (1.5 + 14 * u * u) * dt / 1000;
+        const R = R0 * (1 - Math.pow(u, 1.6));
+        const done = t >= 1600;
+        E.win.forEach((el, i) => {
+          const a = ang[i] + (t > 400 ? rot : 0);
+          const orbit = { x: E.cen.x + Math.cos(a) * R, y: E.cen.y + Math.sin(a) * R };
+          const p = { x: lerp(E.base[i].x, orbit.x, pull), y: lerp(E.base[i].y, orbit.y, pull) };
+          placeWin(E, i, p, { s: (1 - .1 * pull) * (1 - .7 * u), r: (a * 180 / Math.PI + 90) * u, op: done ? 0 : 1 });
+          if (t > 400 && !done) { hist[i].push(p); if (hist[i].length > 22) hist[i].shift(); }
+          const hh = hist[i];
+          for (let k = 1; k < hh.length; k++) stroke(ctx, [hh[k - 1], hh[k]], E.col, 3 * (k / hh.length) + .5, (k / hh.length) * .9 * (done ? 1 - seg(t, 1600, 1800) : 1), 10);
+        });
+        if (done) {
+          const f = seg(t, 1600, 1780); blob(ctx, E.cen.x, E.cen.y, 140, '#ffffff', .9 * (1 - f));
+          const r = seg(t, 1600, 2050); ring(ctx, E.cen.x, E.cen.y, 8 + 150 * eOut(r), 5 * (1 - r) + .5, E.col, 1 - r);
+          setT(E.res, { s: eBack(seg(t, 1620, 2050), 1.8), op: seg(t, 1620, 1680) });
+        } else blob(ctx, E.cen.x, E.cen.y, 20 + 30 * u, E.glow, .3 + .5 * u);
+      } };
+    } },
+];
+
+let lookB = 'now';
+const LOOK_NAMES = { pick: 'YOUR PICK', now: 'NOW', chrome: 'A1 CHROME', holo: 'A2 HOLO', cart: 'A3 CARTRIDGE', prism: 'A4 PRISM' };
+const panels = [];
+function play(P) {
+  if (P.raf) cancelAnimationFrame(P.raf);
+  const E = boardEnv(P.el, P.look || lookB, P.kind || 'DC');
+  const fx = P.opt.make(E);
+  let t0 = null, prev = 0;
+  const frame = (now) => {
+    if (t0 === null) t0 = now;
+    const t = (now - t0) / SPEED;
+    fx.update(t, Math.min(50, Math.max(1, t - prev)));
+    prev = t;
+    if (t < fx.dur) P.raf = requestAnimationFrame(frame);
+  };
+  setTimeout(() => { P.raf = requestAnimationFrame(frame); }, 350);
+}
+function buildB() {
+  const lk = $('#lookB');
+  Object.keys(LOOK_NAMES).forEach(k => {
+    const b = document.createElement('button'); b.textContent = LOOK_NAMES[k]; if (k === lookB) b.className = 'on';
+    b.onclick = () => { lookB = k; lk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); panels.filter(P => !P.look).forEach(play); };
+    lk.appendChild(b);
+  });
+  const grid = $('#gridB');
+  B_OPTS.forEach(o => {
+    const el = document.createElement('div');
+    el.className = 'opt b';
+    el.innerHTML = `<h3>${o.id} · ${o.name}${o.id === 'NOW' ? '<small>(today)</small>' : ''}</h3><div class="tag">${o.tag}</div><div class="bstage"></div>` +
+      `<div class="btns"><button class="pl">▶ play</button></div><ul>${o.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+    const P = { el, opt: o, raf: 0 };
+    $('.pl', el).onclick = () => play(P);
+    panels.push(P);
+    grid.appendChild(el);
+  });
+  $('#playAll').onclick = () => panels.filter(P => !P.look).forEach(play);
+  $('#playPick').onclick = () => panels.filter(P => P.look).forEach(play);
+}
+
+function buildPick() {
+  const grid = $('#gridP');
+  const el = document.createElement('div');
+  el.className = 'opt pick wide';
+  el.innerHTML = '<h3>THE CARD<small>A1 design + A4 reveal</small></h3><div class="tag">A1\'s brushed-steel card with the etched inlay, the chrome hex badge and the light sweep running over it while it waits (front and back). On the flip: it turns, then A4\'s reveal: the corner brackets snap in, the reward spins in from nothing, rays burst behind it and stay as a soft halo. Then it rises and settles.</div>' +
+    '<div class="stage"></div><div class="btns"><button class="fa">↻ flip all</button><button class="rs">reset</button></div>';
+  const st = $('.stage', el);
+  const cards = ['DC', 'SIZE', 'QC', 'CRIT'].map(face => { const c = makeCard('pick', face, false); c.addEventListener('click', () => flipCard(c)); st.appendChild(c); return c; });
+  $('.fa', el).onclick = async () => { cards.forEach(resetCard); for (const c of cards) { flipCard(c); await sleep(260); } };
+  $('.rs', el).onclick = () => cards.forEach(resetCard);
+  grid.appendChild(el);
+  const MERGES = [
+    { kind: 'DC', opt: 1, title: 'DC · B1 REFINED ARC', tag: 'Gold: edge crackle, branching bolts card to card, tension, snap, shock ring.' },
+    { kind: 'SIZE', opt: 2, title: 'SIZE · B2 MAGNETIC STACK', tag: 'Steel-white: the plates stack with a clunk, turn over as one, glint, ring.' },
+    { kind: 'QC', opt: 3, title: 'QC · B3 DATA STREAM', tag: 'Purple: the cards burn into purple data streams, an orb, the card printed out.' },
+    { kind: 'CRIT', opt: 3, title: 'CRIT QC · B3 DATA STREAM', tag: 'Red + purple: mixed red / purple streams, a twin-colour orb, a red scan line.' },
+  ];
+  MERGES.forEach(m => {
+    const p = document.createElement('div');
+    p.className = 'opt b pick';
+    p.innerHTML = `<h3>${m.title}</h3><div class="tag">${m.tag}</div><div class="bstage"></div><div class="btns"><button class="pl">▶ play</button></div>`;
+    const P = { el: p, opt: B_OPTS[m.opt], raf: 0, look: 'pick', kind: m.kind };
+    $('.pl', p).onclick = () => play(P);
+    panels.push(P);
+    grid.appendChild(p);
+  });
+}
+
+function setSpeed(s) { SPEED = s; $('#sp1').classList.toggle('on', s === 1); $('#sp3').classList.toggle('on', s === 3); }
+$('#sp1').onclick = () => setSpeed(1);
+$('#sp3').onclick = () => setSpeed(3);
+
+buildPick();
+buildA();
+buildB();
+panels.forEach(P => boardEnv(P.el, P.look || lookB, P.kind || 'DC'));
+setTimeout(() => panels.forEach(play), 700);
+})();
+</script>
+</body>
+</html>

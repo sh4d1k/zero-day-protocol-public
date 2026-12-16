@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>R&amp;D Lab — Interactive Browser Prototypes | Zero Day Protocol</title>
+  <meta name="title" content="R&amp;D Lab — Interactive Browser Prototypes | Zero Day Protocol">
+  <meta name="description" content="Play with 9 live HTML &amp; Three.js design prototypes built during Zero Day Protocol development: 3D Isometric Cyber Room, Boot Origin City Mesh, Stella Octangula Core, Core Extraction Cards, Salvage Vortex, and FX ceremonies.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://mtxgames.lk/lab.html">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-512.png">
+  <meta name="theme-color" content="#050508">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mtxgames.lk/lab.html">
+  <meta property="og:title" content="Zero Day Protocol R&amp;D Lab — 9 Browser-Playable Design Prototypes">
+  <meta property="og:description" content="Orbit the 3D Cyber Room, preview the living Boot Origin City map, spin the Stella Octangula core, and flip v1.1.8 Extraction cards right in your browser.">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Mainframe", "item": "https://mtxgames.lk/" },
+      { "@type": "ListItem", "position": 2, "name": "R&D Lab", "item": "https://mtxgames.lk/lab.html" }
+    ]
+  }
+  </script>
+
+  <style>
+    main {
+      max-width: var(--max-wide);
+      margin: 0 auto;
+      padding: 3rem 1.5rem 6rem;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    .page-hero {
+      max-width: 72ch;
+      padding-bottom: 2.25rem;
+      margin-bottom: 3rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .page-hero h1 { font-size: clamp(2.1rem, 4.4vw, 3.3rem); margin-bottom: 1rem; }
+    .page-hero p { color: var(--text-muted); font-size: 1.05rem; margin: 0 0 1.4rem; }
+
+    .group-title {
+      font-size: 1.4rem;
+      margin: 0 0 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .group-title span {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      background: rgba(0, 243, 255, 0.07);
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+    }
+
+    .proto-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.35rem;
+      margin-bottom: 3.75rem;
+    }
+
+    .proto-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .proto-card:hover {
+      border-color: rgba(0, 243, 255, 0.42);
+      background: var(--surface-2);
+    }
+
+    .proto-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+    }
+
+    .status-pill {
+      padding: 0.18rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .status-shipped { color: var(--green); background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.3); }
+    .status-sneak { color: var(--qc); background: rgba(192, 132, 252, 0.1); border: 1px solid rgba(192, 132, 252, 0.35); }
+    .status-concept { color: var(--dc); background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.35); }
+
+    .proto-card h3 { font-size: 1.2rem; }
+    .proto-card p { font-size: 0.92rem; color: var(--text-muted); margin: 0; flex: 1; }
+
+    .proto-actions {
+      padding-top: 0.5rem;
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .lab-note {
+      padding: 1.25rem 1.5rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 960px) { .proto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) {
+      main { padding: 2rem 1rem 4.5rem; }
+      .proto-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a href="index.html" class="site-logo" aria-label="Zero Day Protocol — Home"><span class="mark">ZDP</span> ZERO DAY PROTOCOL</a>
+      <button type="button" class="site-menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <svg class="open-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="index.html">Mainframe</a>
+        <a href="evolution.html">Evolution</a>
+        <a href="lab.html" aria-current="page">R&amp;D Lab</a>
+        <a href="upcoming.html">Upcoming</a>
+        <a href="GAME_GUIDE.html">Field Manual</a>
+        <a href="transmissions.html">Devlog</a>
+        <a href="CHANGELOG.html">Chainlog</a>
+        <a href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" class="cta" target="_blank" rel="noopener">Get on Play</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <h1>R&amp;D Lab: Interactive Prototypes</h1>
+      <p>Before we build a system in React Native Skia for Android, we prototype the motion, lighting, and feel directly in standalone web sandboxes. Open any prototype below to test what shipped—and sneak-peek what is coming next.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+        <a href="evolution.html" class="z-btn z-btn-subtle">View Before/After Screenshots</a>
+        <a href="upcoming.html" class="z-btn z-btn-ghost">Read Full Roadmap</a>
+      </div>
+    </section>
+
+    <!-- GROUP 1: WORLD & BASE -->
+    <h2 class="group-title">World &amp; Base Architecture <span>3D &amp; MAPS</span></h2>
+    <div class="proto-grid">
+      <article class="proto-card">
+        <div class="proto-meta"><span>OCT 2026 · THREE.JS</span><span class="status-pill status-shipped">SHIPPED IN APP</span></div>
+        <h3>3D Isometric Cyber Room</h3>
+        <p>Drag to orbit the interactive 3D command room prototype that shaped the live Android home base—featuring the DarkCoin miner, proxy rack, and cloning tubes.</p>
+        <div class="proto-actions"><a href="lab/cyber-room-3d.html" class="z-btn z-btn-primary">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>NOV 2026 · CANVAS / SVG</span><span class="status-pill status-concept">IN DESIGN</span></div>
+        <h3>Boot Origin City Mesh</h3>
+        <p>Explore the living city level map concept: every campaign node rendered as a glowing tower connected by live packet traffic and breach states.</p>
+        <div class="proto-actions"><a href="lab/boot-origin-map.html" class="z-btn z-btn-ghost">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>NOV 2026 · MOTION FX</span><span class="status-pill status-sneak">INTERNAL TEST</span></div>
+        <h3>Module Install Ceremony</h3>
+        <p>Trigger the animated unlock sequence that plays when a new operative earns and installs a new system module during campaign progression.</p>
+        <div class="proto-actions"><a href="lab/module-install.html" class="z-btn z-btn-ghost">Launch Prototype</a></div>
+      </article>
+    </div>
+
+    <!-- GROUP 2: DATA CORES & EXTRACTION (v1.1.8 SNEAK PEEKS) -->
+    <h2 class="group-title">Data Cores &amp; Extraction Lab <span>v1.1.8 SNEAK PEEKS</span></h2>
+    <div class="proto-grid">
+      <article class="proto-card">
+        <div class="proto-meta"><span>DEC 14 2026 · INTERACTIVE</span><span class="status-pill status-sneak">SNEAK PEEK</span></div>
+        <h3>Core Extraction Cards</h3>
+        <p>Test the card-flip physics, foil sheen, and match-three reveal cadence built for the upcoming Data Core Extraction mini-game.</p>
+        <div class="proto-actions"><a href="lab/extraction-cards.html" class="z-btn z-btn-qc">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>NOV 2026 · 3D SVG</span><span class="status-pill status-shipped">SHIPPED CORE</span></div>
+        <h3>Stella Octangula 3D Core</h3>
+        <p>Inspect and spin the dual intersecting tetrahedra geometry used to render Zero Day Protocol's Pure Omega Data Cores.</p>
+        <div class="proto-actions"><a href="lab/stella-octangula.html" class="z-btn z-btn-ghost">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>SEP 2026 · MATRIX</span><span class="status-pill status-sneak">IN TESTING</span></div>
+        <h3>Data Core Economy Matrix</h3>
+        <p>Interactive terminal showing how Omega, Delta, and Phi Data Cores scale across synthesis tiers, purity levels, and rewards.</p>
+        <div class="proto-actions"><a href="lab/data-core-matrix.html" class="z-btn z-btn-ghost">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>DEC 12 2026 · CANVAS FX</span><span class="status-pill status-sneak">SNEAK PEEK</span></div>
+        <h3>Dimensional Salvage Vortex</h3>
+        <p>Watch our experimental dimensional vortex and salvage swarm visual lab built for core deconstruction and salvage events.</p>
+        <div class="proto-actions"><a href="lab/salvage-vortex.html" class="z-btn z-btn-qc">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>DEC 14 2026 · PROCEDURAL</span><span class="status-pill status-sneak">SNEAK PEEK</span></div>
+        <h3>Procedural Salvage Tendrils</h3>
+        <p>Compare procedural claw and tendril motion studies created while refining the visual climax of core salvage sequences.</p>
+        <div class="proto-actions"><a href="lab/tentacle-hands.html" class="z-btn z-btn-qc">Launch Prototype</a></div>
+      </article>
+
+      <article class="proto-card">
+        <div class="proto-meta"><span>DEC 12 2026 · REWARD FX</span><span class="status-pill status-sneak">SNEAK PEEK</span></div>
+        <h3>DarkCoin &amp; QC Reward Pop-Ups</h3>
+        <p>Preview animated celebration pop-ups for <span class="c-dc">Ɖ DarkCoin</span> and <span class="c-qc">⟠ Quantum Crystal</span> payouts.</p>
+        <div class="proto-actions"><a href="lab/reward-popups.html" class="z-btn z-btn-dc">Launch Prototype</a></div>
+      </article>
+    </div>
+
+    <div class="lab-note">
+      <strong>Prototype disclaimer:</strong> These are real internal design sandboxes from MTX Games' development workflow. Visuals, numbers, and mechanics shown in sneak-peek prototypes are work in progress and may evolve before reaching Google Play.
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <nav class="links" aria-label="Site links">
+        <a href="index.html">Mainframe</a>
+        <a href="evolution.html">Evolution</a>
+        <a href="lab.html">R&amp;D Lab</a>
+        <a href="upcoming.html">Upcoming</a>
+        <a href="GAME_GUIDE.html">Field Manual</a>
+        <a href="transmissions.html">Devlog</a>
+        <a href="CHANGELOG.html">Chainlog</a>
+        <a href="press.html">Press Kit</a>
+        <a href="PRIVACY_POLICY.html">Privacy Policy</a>
+        <a href="TERMS_OF_SERVICE.html">Terms of Service</a>
+        <a href="index.html#deletion">Account Deletion</a>
+        <a href="index.html#contact">Support</a>
+      </nav>
+      <p class="mail"><a href="mailto:info@mtxgames.lk">info@mtxgames.lk</a> · account recovery: <a href="mailto:administrators@mtxgames.lk">administrators@mtxgames.lk</a></p>
+      <p class="legal-copy">&copy; 2026 MTX Games — Zero Day Protocol. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>

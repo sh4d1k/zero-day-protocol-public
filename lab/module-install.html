@@ -1,0 +1,771 @@
+<title>Module Install Ceremony FX Prototype — Zero Day Protocol R&D Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;700;800&display=swap">
+<style>
+/* Layout: the phone (the real Level 2 screen, 340 × 700) on the left, the controls + cue sheet on the right; one column on phones.
+   One deliberate dark look — the game's terminal palette (CLAUDE.md §3.1). */
+:root {
+  color-scheme: dark;
+  --bg: #05070a;
+  --panel: #0a0f15;
+  --edge: rgba(0, 243, 255, 0.16);
+  --fg: #d5e2ea;
+  --muted: #7d8c98;
+  --cyan: #00f3ff;
+  --sky: #38bdf8;
+  --red: #ef4444;
+  --blue: #60a5fa;
+  --green: #22c55e;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, 'Courier New', monospace;
+  --disp: 'Chakra Petch', 'JetBrains Mono', ui-monospace, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
+.wrap {
+  max-width: 1060px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+  display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 36px; align-items: start;
+}
+@media (max-width: 840px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- phone ---------- */
+.holder { width: 100%; max-width: 360px; }
+.phone { width: 360px; transform-origin: top left; border: 1px solid #1b2530; border-radius: 30px; padding: 10px; background: #020304; box-shadow: 0 0 0 1px #000 inset, 0 30px 80px rgba(0,0,0,.6); }
+.screen { position: relative; width: 340px; height: 700px; overflow: hidden; border-radius: 21px; background: radial-gradient(120% 70% at 50% 30%, #0b141c 0%, #05080c 70%); cursor: pointer; user-select: none; }
+.scene { position: absolute; inset: 0; }
+.abs { position: absolute; }
+canvas#fx { position: absolute; inset: 0; width: 340px; height: 700px; pointer-events: none; }
+
+.hud { left: 16px; right: 16px; top: 14px; display: flex; justify-content: space-between; align-items: baseline; font-size: 9.5px; color: var(--muted); letter-spacing: .06em; }
+.hud b { color: var(--fg); font-weight: 800; }
+.integ { text-align: right; line-height: 1.35; }
+.integ span { display: block; color: var(--sky); font-weight: 700; }
+.integ .sub { color: #a3e635; font-weight: 400; }
+
+.bay { border: 1px dashed rgba(255,255,255,.14); border-radius: 12px; }
+.bay.installed { border-style: solid; }
+.bay .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 7.5px; letter-spacing: .18em; color: rgba(255,255,255,.22); }
+
+.hub { left: 20px; top: 58px; width: 300px; height: 44px; display: flex; gap: 8px; padding: 7px 10px; box-sizing: border-box; }
+.hub.installed { border-color: rgba(56,189,248,.35); background: rgba(56,189,248,.04); }
+.hb { flex: 1; position: relative; border: 1px solid rgba(56,189,248,.55); border-radius: 6px; font-size: 9px; font-weight: 800; color: var(--sky); display: flex; align-items: center; justify-content: center; letter-spacing: .1em; opacity: 0; }
+.hb i { position: absolute; top: -4px; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: #facc15; box-shadow: 0 0 6px #facc15; opacity: 0; }
+
+.socket { left: 16px; top: 138px; width: 40px; height: 180px; border-radius: 16px; box-sizing: border-box; }
+.socket.installed { border-color: var(--blue); background: rgba(255,255,255,.05); }
+.socket .track { position: absolute; left: 10px; top: 22px; width: 20px; height: 136px; border-radius: 10px; background: rgba(255,255,255,.06); overflow: hidden; }
+.socket .fill { position: absolute; inset: 0; background: linear-gradient(to top, rgba(239,68,68,.75), rgba(96,165,250,.7) 50%, rgba(34,197,94,.75)); clip-path: inset(100% 0 0 0); }
+.socket .knob { position: absolute; left: 10px; top: 74px; width: 20px; height: 32px; border-radius: 10px; background: #0d1218; border: 1.5px solid var(--blue); box-sizing: border-box; opacity: 0; display: flex; align-items: center; justify-content: center; }
+.socket .knob::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.socket .ghost { position: absolute; left: 10px; top: 74px; width: 20px; height: 32px; border-radius: 10px; border: 1px solid var(--red); opacity: 0; }
+.socket .lbl { position: absolute; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 800; color: var(--blue); letter-spacing: .05em; }
+.socket .spd { top: 6px; }
+.socket .gl { bottom: 6px; font-size: 7.5px; font-weight: 700; }
+
+.board { left: 74px; top: 116px; width: 230px; height: 230px; display: grid; grid-template-columns: repeat(4, 56px); grid-auto-rows: 56px; gap: 2px; }
+.cell { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); border-radius: 6px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.cell.ice { background: repeating-linear-gradient(45deg, rgba(239,68,68,.12) 0 5px, rgba(239,68,68,.03) 5px 10px); border-color: rgba(239,68,68,.3); }
+.cell.exit { border-color: rgba(34,197,94,.55); color: var(--green); }
+.cell.start { border-color: rgba(0,243,255,.5); color: var(--cyan); font-size: 16px; }
+.pkt { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan), 0 0 0 5px rgba(239,68,68,.25); }
+
+.tray { left: 74px; top: 362px; width: 230px; height: 56px; display: flex; gap: 8px; }
+.tile { width: 56px; height: 56px; border-radius: 8px; border: 1px solid rgba(0,243,255,.35); background: rgba(0,243,255,.05); color: var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 26px; position: relative; }
+.tile small { position: absolute; right: 4px; bottom: 2px; font-size: 8px; color: var(--muted); }
+
+.banner { left: 0; right: 0; top: 440px; text-align: center; opacity: 0; z-index: 3; pointer-events: none; }
+.banner .b1 { font-family: var(--disp); font-size: 11px; font-weight: 700; letter-spacing: .34em; color: var(--cyan); min-height: 15px; }
+.banner .b2 { font-family: var(--disp); font-size: 22px; font-weight: 700; letter-spacing: .12em; color: #fff; text-shadow: 0 0 14px rgba(0,243,255,.6); min-height: 30px; }
+.banner .b3 { font-size: 9px; letter-spacing: .22em; color: var(--muted); min-height: 13px; }
+
+.handler { left: 12px; right: 12px; top: 562px; height: 112px; border: 1px solid rgba(0,243,255,.3); border-radius: 10px; background: rgba(2,10,14,.92); padding: 10px 12px; box-sizing: border-box; }
+.hname { font-size: 9px; font-weight: 800; letter-spacing: .2em; color: var(--cyan); margin-bottom: 6px; }
+.htext { font-size: 12.5px; line-height: 1.5; color: #e6f6fb; min-height: 38px; }
+.htext::after { content: "▌"; color: var(--cyan); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* home scene (the post-clear case) */
+.home { left: 16px; right: 16px; top: 18px; }
+.home h3 { margin: 0 0 14px; font-family: var(--disp); font-size: 14px; letter-spacing: .24em; color: var(--muted); font-weight: 500; }
+.card { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 14px; background: rgba(255,255,255,.03); font-size: 10px; color: var(--muted); line-height: 1.7; margin-bottom: 12px; }
+.card b { color: var(--fg); }
+.cta { border: 1px solid rgba(0,243,255,.5); border-radius: 12px; padding: 16px; text-align: center; color: var(--cyan); font-weight: 800; letter-spacing: .2em; font-size: 11px; background: rgba(0,243,255,.06); }
+.footer { left: 0; right: 0; top: 640px; height: 60px; display: flex; border-top: 1px solid rgba(255,255,255,.08); background: #070b10; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 7.5px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.5); position: relative; }
+.tab svg { width: 18px; height: 18px; }
+.tab.locked { opacity: .4; }
+.tab .lock { position: absolute; top: 10px; right: 18px; font-size: 9px; }
+.tab .bar { position: absolute; top: 0; width: 46%; height: 2px; border-radius: 2px; background: var(--blue); box-shadow: 0 0 6px var(--blue); opacity: 0; }
+.tab .new { position: absolute; top: 9px; right: 17px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 6px var(--blue); opacity: 0; }
+.tab.home-hub { color: var(--cyan); }
+
+.skip { right: 12px; top: 534px; font-size: 8px; letter-spacing: .2em; color: rgba(255,255,255,.35); opacity: 0; z-index: 3; pointer-events: none; }
+
+/* ---------- side panel ---------- */
+.side { min-width: 0; }
+.eyebrow { font-size: 10px; letter-spacing: .3em; color: var(--cyan); }
+h1 { font-family: var(--disp); font-weight: 700; font-size: 30px; letter-spacing: .04em; margin: 6px 0 10px; text-wrap: balance; }
+.lede { color: var(--muted); font-size: 12.5px; line-height: 1.65; max-width: 62ch; margin: 0 0 22px; }
+.group { margin-bottom: 18px; }
+.glabel { font-size: 9.5px; letter-spacing: .22em; color: var(--muted); margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button.ctl { font: 700 11px var(--mono); letter-spacing: .1em; color: var(--fg); background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+button.ctl:hover { border-color: rgba(0,243,255,.45); }
+button.ctl[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); background: rgba(0,243,255,.08); }
+button.ctl:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+button.play { color: #000; background: var(--cyan); border-color: var(--cyan); }
+.scrub { display: flex; align-items: center; gap: 12px; }
+.scrub input { flex: 1; min-width: 0; accent-color: var(--cyan); }
+.clock { font-size: 11px; color: var(--cyan); font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
+.lane { position: relative; height: 22px; margin-top: 8px; border-radius: 4px; background: rgba(255,255,255,.03); overflow: hidden; }
+.lane .ph { position: absolute; top: 0; bottom: 0; font-size: 8px; letter-spacing: .1em; display: flex; align-items: center; justify-content: center; color: #000; font-weight: 800; overflow: hidden; white-space: nowrap; }
+.lane .head { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--edge); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 560px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: top; line-height: 1.5; }
+th { font-size: 9px; letter-spacing: .2em; color: var(--muted); font-weight: 700; }
+td:first-child { color: var(--cyan); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td:nth-child(2) { font-weight: 800; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 12px; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .htext::after { animation: none; } }
+</style>
+
+<div class="wrap">
+  <div class="holder" id="holder">
+    <div class="phone" id="phone">
+      <div class="screen" id="screen" aria-label="Game screen preview. Tap during the ceremony to skip.">
+        <div class="scene" id="scene">
+          <!-- level scene -->
+          <div class="abs hud lvlonly"><div>NODE 02 · <b>GATEWAY // OVERCLOCK</b></div><div class="integ"><span>1000/1000</span><span class="sub">0/600</span></div></div>
+          <div class="abs hub bay lvlonly" id="hub"><div class="empty" id="hubEmpty">HUB OFFLINE</div><div class="hb">AUTO<i></i></div><div class="hb">AUTO<i></i></div><div class="hb">II<i></i></div></div>
+          <div class="abs socket bay lvlonly" id="socket">
+            <div class="empty" id="sockEmpty" style="writing-mode: vertical-rl;">NO MODULE</div>
+            <div class="track"><div class="fill" id="gfill"></div></div>
+            <div class="lbl spd" id="spd"></div>
+            <div class="knob" id="knob"></div>
+            <div class="ghost" id="ghost"></div>
+            <div class="lbl gl" id="gl"></div>
+          </div>
+          <div class="abs board lvlonly" id="board"></div>
+          <div class="abs tray lvlonly"><div class="tile">╝<small>x1</small></div><div class="tile">╗<small>x1</small></div></div>
+          <!-- home scene -->
+          <div class="abs home homeonly">
+            <h3>OPERATIVE ROOM</h3>
+            <div class="card"><b>OPERATIVE // CYBER GUY</b><br>Boot Origin · node 05 breached<br>Darkcoin 1,240 · Proxies 12</div>
+            <div class="card">Data cores in stash: <b>1</b> (256 MB Omega)</div>
+            <div class="cta">INITIATE CONNECTION</div>
+          </div>
+          <div class="abs footer homeonly" id="footer">
+            <div class="tab locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>DEFENCE<span class="lock">🔒</span></div>
+            <div class="tab locked" id="tabLab"><span class="bar" id="labBar"></span><svg id="labIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.2 19a2 2 0 0 0 1.8 3h12a2 2 0 0 0 1.8-3L14 9.31V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg><span id="labLbl">LAB</span><span class="lock" id="labLock">🔒</span><span class="new" id="labNew"></span></div>
+            <div class="tab home-hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>HOME</div>
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg>UPGRADES</div>
+            <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>SHOP</div>
+          </div>
+          <div class="abs handler" id="handler"><div class="hname">HANDLER &gt;</div><div class="htext" id="htext"></div></div>
+        </div>
+        <canvas id="fx" width="340" height="700"></canvas>
+        <div class="abs banner" id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div><div class="b3" id="b3"></div></div>
+        <div class="abs skip" id="skip">TAP TO SKIP</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="eyebrow">ZERO-DAY PROTOCOL · FX PROTOTYPE</div>
+    <h1>Module Install Ceremony</h1>
+    <p class="lede">One ceremony for everything the player unlocks. A HUD part is installed in its real slot during a level (Overclock Gear, integrity hub). A screen is unlocked into its footer tab on the next home visit (LAB, DEFENCE, multiplayer…). Each module brings its own wireframe, slot and banner; the timing and sound are shared. Tap the phone during the ceremony to skip it.</p>
+
+    <div class="group">
+      <div class="glabel">MODULE</div>
+      <div class="row" id="modes">
+        <button class="ctl" id="m-gear" data-mode="gear" aria-pressed="true">OVERCLOCK GEAR</button>
+        <button class="ctl" id="m-hub" data-mode="hub" aria-pressed="false">INTEGRITY HUB</button>
+        <button class="ctl" id="m-lab" data-mode="lab" aria-pressed="false">LAB ACCESS</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">PLAYBACK</div>
+      <div class="row">
+        <button class="ctl play" id="play">▶ PLAY</button>
+        <button class="ctl" id="sp1" data-speed="1" aria-pressed="true">1×</button>
+        <button class="ctl" id="sp05" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="ctl" id="sp025" data-speed="0.25" aria-pressed="false">0.25×</button>
+        <button class="ctl" id="snd" aria-pressed="true">SOUND ON</button>
+        <button class="ctl" id="still" aria-pressed="false">STILL VERSION</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="scrub"><input type="range" id="scrub" min="0" max="5400" step="1" value="0" aria-label="Timeline"><span class="clock" id="clock">0 ms</span></div>
+      <div class="lane" id="lane"></div>
+    </div>
+
+    <div class="glabel">CUE SHEET (ms from the start of the ceremony)</div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>T</th><th>PHASE</th><th>ON SCREEN</th><th>SOUND</th><th>HAPTIC</th></tr></thead>
+        <tbody>
+          <tr><td>0–300</td><td>DIM</td><td>Screen dims to ~40 %; the module's empty slot stays lit and pulses</td><td>—</td><td>—</td></tr>
+          <tr><td>250–1150</td><td>ASSEMBLE</td><td>Data glyphs stream up from the handler box; the module's wireframe draws itself mid-screen; DECRYPT 0→100 %</td><td>energy gathers to one point</td><td>—</td></tr>
+          <tr><td>1150–1350</td><td>CHARGE</td><td>Brackets lock on, the module pulses</td><td>gather peaks, cut at 1600 → silence</td><td>—</td></tr>
+          <tr><td>1350–1850</td><td>DOCK</td><td>The module shrinks and flies into its slot on an arc, with a data trail</td><td>silence</td><td>—</td></tr>
+          <tr><td>1850</td><td>IMPACT</td><td>White flash, shockwave, glitch bands, sparks</td><td>"tk-DUMF" + rumble</td><td>60 ms</td></tr>
+          <tr><td>1900–2400</td><td>ONLINE</td><td>The real part powers up (gear: colours fill bottom to top, knob drops in, SPD / NORM type out)</td><td>3-note chime</td><td>tick at 2400</td></tr>
+          <tr><td>1950–2550</td><td>BANNER</td><td>MODULE INSTALLED // OVERCLOCK GEAR types out</td><td>—</td><td>—</td></tr>
+          <tr><td>2500–3000</td><td>RELEASE</td><td>The dim lifts; the tutorial's next line plays</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The STILL VERSION is what players with ICON MOTION off or Android's "Remove animations" get: no flight, the slot powers up in place and the banner shows (about 1.2 s). The sound here is synthesized in the browser, like the game's own effects (<code>wavSynth</code>). It can be replaced by a track timed to its hits, as the city unlock ceremony is.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const W = 340, H = 700;
+  const $ = (id) => document.getElementById(id);
+  const screen = $('screen'), scene = $('scene'), canvas = $('fx'), ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = W * dpr; canvas.height = H * dpr; ctx.scale(dpr, dpr);
+
+  // ---------- math ----------
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const seg = (c, a, b) => clamp((c - a) / (b - a), 0, 1);
+  const eo = (x) => 1 - Math.pow(1 - x, 3);
+  const eio = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const eback = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const rnd = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const typed = (str, p) => str.slice(0, Math.round(str.length * clamp(p, 0, 1)));
+
+  // ---------- the timeline (ceremony ms) ----------
+  const PRE = 1000;               // the handler's line before the ceremony
+  const CER = 3000, CER_STILL = 1200;
+  const POST = 1400;
+  const IMPACT = 1850;
+  const PHASES = [
+    ['DIM', 0, 300, '#64748b'], ['ASSEMBLE', 300, 1150, '#0891b2'], ['CHARGE', 1150, 1350, '#22d3ee'],
+    ['DOCK', 1350, 1850, '#38bdf8'], ['ONLINE', 1850, 2500, '#a5f3fc'], ['RELEASE', 2500, 3000, '#475569'],
+  ];
+
+  // ---------- path helpers ----------
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    const p = new Path2D();
+    p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.arcTo(x + w, y, x + w, y + r, r);
+    p.lineTo(x + w, y + h - r); p.arcTo(x + w, y + h, x + w - r, y + h, r);
+    p.lineTo(x + r, y + h); p.arcTo(x, y + h, x, y + h - r, r);
+    p.lineTo(x, y + r); p.arcTo(x, y, x + r, y, r); p.closePath();
+    return p;
+  }
+  const rrLen = (w, h, r) => { r = Math.min(r, w / 2, h / 2); return 2 * (w + h) - 8 * r + 2 * Math.PI * r; };
+  /** Draws a path in, pen-style, to share p; glow = the same path wider and fainter (no blur — Graphics_FX_plan rule 4). */
+  function draw(path, len, p, color, width, alpha) {
+    if (p <= 0 || alpha <= 0) return;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineCap = 'round';
+    if (p < 1) { ctx.setLineDash([len, len]); ctx.lineDashOffset = len * (1 - p); }
+    ctx.globalAlpha = alpha * 0.18; ctx.lineWidth = width * 4; ctx.stroke(path);
+    ctx.globalAlpha = alpha; ctx.lineWidth = width; ctx.stroke(path);
+    ctx.restore();
+  }
+
+  // ---------- module wireframes: (rect, p[4] each 0..1, alpha) ----------
+  const CYAN = '#00f3ff';
+  function wireGear(r, p, a) {
+    const s = r.w / 40;
+    draw(rr(r.x, r.y, r.w, r.h, 15 * s), rrLen(r.w, r.h, 15 * s), p[0], CYAN, 1.4, a);
+    const tw = 20 * s, tx = r.x + r.w / 2 - tw / 2, ty = r.y + 22 * s, th = r.h - 44 * s;
+    draw(rr(tx, ty, tw, th, tw / 2), rrLen(tw, th, tw / 2), p[1], CYAN, 1.1, a);
+    [[0.16, '#22c55e'], [0.5, '#60a5fa'], [0.84, '#ef4444']].forEach(([f, col], i) => {
+      const q = seg(p[2], i / 3, (i + 1) / 3); if (q <= 0) return;
+      const y = ty + th * f;
+      ctx.save(); ctx.globalAlpha = a * q; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(r.x + 4 * s, y); ctx.lineTo(lerp(r.x + 4 * s, tx - 2 * s, q), y);
+      ctx.moveTo(r.x + r.w - 4 * s, y); ctx.lineTo(lerp(r.x + r.w - 4 * s, tx + tw + 2 * s, q), y);
+      ctx.stroke(); ctx.restore();
+    });
+    if (p[3] > 0) {
+      const kw = tw, kh = 30 * s, kx = tx, ky = ty + th / 2 - kh / 2 - (1 - eo(p[3])) * th * 0.35;
+      ctx.save(); ctx.globalAlpha = a * Math.min(1, p[3] * 2);
+      ctx.fillStyle = 'rgba(0,243,255,0.16)'; ctx.fill(rr(kx, ky, kw, kh, kw / 2));
+      ctx.strokeStyle = CYAN; ctx.lineWidth = 1.4; ctx.stroke(rr(kx, ky, kw, kh, kw / 2));
+      ctx.fillStyle = CYAN; ctx.beginPath(); ctx.arc(kx + kw / 2, ky + kh / 2, 3 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `800 ${8 * s}px JetBrains Mono, monospace`; ctx.textAlign = 'center';
+      ctx.globalAlpha = a * seg(p[3], 0.4, 1); ctx.fillText('SPD', r.x + r.w / 2, r.y + 15 * s);
+      ctx.restore();
+    }
+  }
+  function wireHub(r, p, a) {
+    const s = r.h / 44;
+    draw(rr(r.x, r.y, r.w, r.h, 10 * s), rrLen(r.w, r.h, 10 * s), p[0], CYAN, 1.4, a);
+    const n = 3, gap = 8 * s, bw = (r.w - 20 * s - gap * (n - 1)) / n, bh = r.h - 14 * s;
+    const labels = ['AUTO', 'AUTO', 'II'];
+    for (let i = 0; i < n; i++) {
+      const bx = r.x + 10 * s + i * (bw + gap), by = r.y + 7 * s;
+      draw(rr(bx, by, bw, bh, 5 * s), rrLen(bw, bh, 5 * s), seg(p[1], i / n, (i + 1) / n), '#38bdf8', 1.1, a);
+      const q = seg(p[2], i / n, (i + 1) / n);
+      if (q > 0) { ctx.save(); ctx.globalAlpha = a * q; ctx.fillStyle = '#38bdf8'; ctx.font = `800 ${9 * s}px JetBrains Mono, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labels[i], bx + bw / 2, by + bh / 2); ctx.restore(); }
+      const b = seg(p[3], i / n, (i + 1) / n);
+      if (b > 0) { ctx.save(); ctx.globalAlpha = a * b; ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(bx + bw, by, 3.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    }
+  }
+  function wireLab(r, p, a) {
+    const cx = r.x + r.w / 2, rx = r.w / 2 - 4, ry = r.h * 0.12, top = r.y + ry + 2, bot = r.y + r.h - ry - 2;
+    const eLen = 2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2);
+    const topP = new Path2D(); topP.ellipse(cx, top, rx, ry, 0, 0, Math.PI * 2);
+    draw(topP, eLen, p[0], '#ffffff', 1.4, a);
+    const body = new Path2D(); body.moveTo(cx - rx, top); body.lineTo(cx - rx, bot); body.ellipse(cx, bot, rx, ry, 0, Math.PI, 0, true); body.lineTo(cx + rx, top);
+    draw(body, 2 * (bot - top) + eLen / 2, p[1], '#ffffff', 1.4, a);
+    for (let k = 1; k <= 2; k++) {
+      const y = top + (bot - top) * k / 3, band = new Path2D(); band.ellipse(cx, y, rx, ry, 0, Math.PI, 0, true);
+      draw(band, eLen / 2, seg(p[2], (k - 1) / 2, k / 2), '#60a5fa', 1.1, a);
+    }
+    if (p[3] > 0) {
+      ctx.save(); ctx.globalAlpha = a * p[3];
+      const g = ctx.createRadialGradient(cx, (top + bot) / 2, 2, cx, (top + bot) / 2, rx * 1.1);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(96,165,250,0)');
+      ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore();
+    }
+  }
+
+  // ---------- modules ----------
+  const MODES = {
+    gear: {
+      scene: 'level', target: 'socket', size: [54, 243], center: [189, 231], wire: wireGear,
+      file: 'OVERCLOCK_GEAR.SYS', banner: ['MODULE INSTALLED', 'OVERCLOCK GEAR', 'SLOW · NORM · FAST'],
+      pre: 'Take my OVERCLOCK GEAR. Use it well.', post: 'Hold the gear DOWN.',
+    },
+    hub: {
+      scene: 'level', target: 'hub', size: [240, 46], center: [170, 236], wire: wireHub,
+      file: 'INTEGRITY_HUB.SYS', banner: ['MODULE INSTALLED', 'INTEGRITY HUB', 'PACKETS · LAUNCHES · INTEGRITY'],
+      pre: "They won't blindside us again. Patching a feed into your HUD.", post: '(the hub guide opens here: pages 1–3)',
+    },
+    lab: {
+      scene: 'home', target: 'tabLab', size: [100, 124], center: [170, 300], wire: wireLab,
+      file: 'DECRYPTOR_LAB.KEY', banner: ['ACCESS GRANTED', 'DECRYPTOR LAB', 'EXTRACT · MERGE · SALVAGE'],
+      pre: 'That node held a key. The core vault answers to you now.', post: 'Open LAB to work on your first core.',
+    },
+  };
+
+  // ---------- board ----------
+  const board = $('board');
+  const MAP = [['E', '0', '0', 'ICE'], ['0', '0', '0', 'ICE'], ['0', '0', '0', 'ICE'], ['SR', '0', '0', 'ICE']];
+  MAP.forEach((row, y) => row.forEach((v, x) => {
+    const c = document.createElement('div');
+    c.className = 'cell' + (v === 'ICE' ? ' ice' : v === 'E' ? ' exit' : v === 'SR' ? ' start' : '');
+    c.textContent = v === 'E' ? 'EXIT' : v === 'SR' ? '▲' : '';
+    if (x === 1 && y === 3) { const p = document.createElement('div'); p.className = 'pkt'; c.appendChild(p); }
+    board.appendChild(c);
+  }));
+
+  // ---------- state ----------
+  let mode = 'gear', t = 0, playing = false, speed = 1, sound = true, still = false, last = 0, scale = 1;
+  let targetRect = null;
+  const cerLen = () => still ? CER_STILL : CER;
+  const total = () => PRE + cerLen() + POST;
+
+  function rectOf(el) {
+    const a = el.getBoundingClientRect(), b = screen.getBoundingClientRect();
+    return { x: (a.left - b.left) / scale, y: (a.top - b.top) / scale, w: a.width / scale, h: a.height / scale };
+  }
+  function measure() { targetRect = rectOf($(MODES[mode].target)); }
+
+  function fit() {
+    const avail = $('holder').clientWidth;
+    scale = Math.min(1, avail / 360);
+    $('phone').style.transform = `scale(${scale})`;
+    $('holder').style.height = (720 * scale) + 'px';
+    measure();
+  }
+
+  function setScene() {
+    const m = MODES[mode];
+    document.querySelectorAll('.lvlonly').forEach((e) => e.hidden = m.scene !== 'level');
+    document.querySelectorAll('.homeonly').forEach((e) => e.hidden = m.scene !== 'home');
+    const h = $('handler');
+    h.style.top = m.scene === 'home' ? '520px' : '562px';
+    h.style.height = m.scene === 'home' ? '104px' : '112px';
+    $('banner').style.top = m.scene === 'home' ? '410px' : '440px';
+    $('skip').style.top = m.scene === 'home' ? '494px' : '534px';
+    $('scrub').max = String(total());
+    buildLane();
+    measure();
+  }
+
+  // ---------- the real parts powering up (DOM), by ceremony time c ----------
+  function online(c) {
+    const m = MODES[mode];
+    const on = c >= IMPACT;
+    // gear
+    const gearIn = mode !== 'gear' || on;         // in the hub / lab demos the gear is already installed
+    const gc = mode === 'gear' ? c : 99999;
+    $('socket').classList.toggle('installed', gearIn);
+    $('sockEmpty').style.opacity = gearIn ? 0 : 1;
+    const f = eo(seg(gc, 1900, 2350));
+    $('gfill').style.clipPath = `inset(${(1 - f) * 100}% 0 0 0)`;
+    const kq = seg(gc, 2050, 2400);
+    $('knob').style.opacity = seg(gc, 2050, 2110);
+    $('knob').style.transform = `translateY(${-60 * (1 - eback(kq))}px)`;
+    $('spd').textContent = typed('SPD', seg(gc, 2150, 2300));
+    $('gl').textContent = typed('NORM', seg(gc, 2250, 2400));
+    // hub (hidden in Levels 1–2: in the gear demo it stays an empty bay)
+    const hubIn = mode === 'hub' && on;
+    $('hub').classList.toggle('installed', hubIn);
+    $('hubEmpty').style.opacity = hubIn ? 0 : 1;
+    document.querySelectorAll('#hub .hb').forEach((b, i) => {
+      b.style.opacity = mode === 'hub' ? seg(c, 1950 + i * 140, 2050 + i * 140) : 0;
+      b.querySelector('i').style.opacity = mode === 'hub' ? seg(c, 2250 + i * 120, 2330 + i * 120) : 0;
+    });
+    // lab tab
+    if (m.scene === 'home') {
+      const lq = seg(c, 1880, 2050);
+      $('tabLab').classList.toggle('locked', lq < 1);
+      $('tabLab').style.opacity = lerp(0.4, 1, lq);
+      $('labLock').style.opacity = 1 - lq;
+      $('labIcon').style.color = lq > 0 ? '#60a5fa' : '';
+      $('labLbl').style.color = lq > 0 ? '#60a5fa' : '';
+      $('labBar').style.opacity = seg(c, 1950, 2100) * (1 - 0.6 * seg(c, 2600, 3000));
+      $('labNew').style.opacity = seg(c, 2300, 2400);
+    }
+  }
+
+  // ---------- one frame, from the global time t ----------
+  function render() {
+    const m = MODES[mode];
+    const CL = cerLen();
+    const c = t - PRE;
+    ctx.clearRect(0, 0, W, H);
+    scene.style.transform = '';
+
+    // handler text
+    $('htext').textContent = c < 0 ? typed(m.pre, seg(t, 0, 800)) : c < CL ? m.pre : typed(m.post, seg(c, CL, CL + 500));
+    $('skip').style.opacity = (!still && c >= 0 && c < CL - 400) ? 0.9 : 0;
+
+    // ghost hint on the gear after the ceremony (the step "Hold the gear DOWN")
+    const g = $('ghost');
+    if (mode === 'gear' && c > CL + 300) { const k = ((c - CL - 300) % 1300) / 1300; g.style.opacity = 0.8 * Math.sin(Math.PI * k); g.style.transform = `translateY(${52 * eio(Math.min(1, k * 1.4))}px)`; }
+    else g.style.opacity = 0;
+
+    if (still) { renderStill(c); return; }
+
+    online(c);
+    const R = targetRect;
+    if (c < 0) { banner(-1); return; }
+
+    // DIM with the target slot cut out
+    const D = 0.62 * eo(seg(c, 0, 300)) * (1 - eo(seg(c, 2500, 2900)));
+    if (D > 0) {
+      const p = new Path2D(); p.rect(0, 0, W, H); p.addPath(rr(R.x - 5, R.y - 5, R.w + 10, R.h + 10, 14));
+      ctx.fillStyle = `rgba(2,4,8,${D})`; ctx.fill(p, 'evenodd');
+    }
+    // scanline sweep
+    if (c < 500) {
+      const y = H * eo(seg(c, 0, 450)), a = 1 - seg(c, 350, 500);
+      const gr = ctx.createLinearGradient(0, y - 60, 0, y); gr.addColorStop(0, 'rgba(0,243,255,0)'); gr.addColorStop(1, `rgba(0,243,255,${0.12 * a})`);
+      ctx.fillStyle = gr; ctx.fillRect(0, y - 60, W, 60);
+      ctx.fillStyle = `rgba(0,243,255,${0.7 * a})`; ctx.fillRect(0, y - 1, W, 1.5);
+    }
+    // the slot pulses until the module lands
+    if (c > 150 && c < IMPACT) {
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.lineDashOffset = -c / 40;
+      ctx.strokeStyle = CYAN; ctx.globalAlpha = (0.35 + 0.35 * Math.sin(c / 110)) * seg(c, 150, 350); ctx.lineWidth = 1.5;
+      ctx.stroke(rr(R.x - 3, R.y - 3, R.w + 6, R.h + 6, 13)); ctx.restore();
+    }
+
+    // the module at the centre
+    const [cw, ch] = m.size, A = { x: m.center[0] - cw / 2, y: m.center[1] - ch / 2, w: cw, h: ch };
+    // stream: data glyphs from the handler box to the centre
+    const hb = rectOf($('handler'));
+    ctx.save(); ctx.font = '700 8px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    for (let i = 0; i < 36; i++) {
+      const t0 = 250 + i * 22, q = seg(c, t0, t0 + 520); if (q <= 0 || q >= 1) continue;
+      const sx = hb.x + 14 + rnd(i) * (hb.w - 28), sy = hb.y + 20 + rnd(i + 50) * (hb.h - 30);
+      const ex = m.center[0] + (rnd(i + 99) - 0.5) * cw * 0.8, ey = m.center[1] + (rnd(i + 7) - 0.5) * ch * 0.6;
+      const qq = q * q, x = lerp(sx, ex, qq), y = lerp(sy, ey, qq), q2 = Math.max(0, q - 0.1) ** 2;
+      ctx.globalAlpha = Math.sin(Math.PI * q) * 0.9;
+      ctx.strokeStyle = 'rgba(0,243,255,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lerp(sx, ex, q2), lerp(sy, ey, q2)); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = CYAN; ctx.fillText('01AF7C3E'[i % 8], x, y);
+    }
+    ctx.restore();
+
+    if (c < 1350) {
+      const fl = Math.sin(c / 210) * 2;
+      const B = { x: A.x, y: A.y + fl, w: A.w, h: A.h };
+      const p = [seg(c, 350, 750), seg(c, 650, 950), seg(c, 850, 1050), seg(c, 950, 1150)];
+      const charge = seg(c, 1150, 1350);
+      drawModule(m, B, p, 1);
+      if (charge > 0) { ctx.save(); ctx.globalAlpha = 0.25 * Math.sin(Math.PI * charge * 3) ** 2; ctx.fillStyle = CYAN; ctx.fill(rr(B.x, B.y, B.w, B.h, 12)); ctx.restore(); }
+      // brackets closing in
+      const ba = seg(c, 350, 600), pad = 8 + 28 * (1 - eo(seg(c, 350, 900))) - 4 * charge;
+      if (ba > 0) brackets(B, pad, ba);
+      // file name + decrypt readout
+      ctx.save(); ctx.font = '700 9px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = CYAN;
+      ctx.globalAlpha = ba;
+      ctx.fillText(typed('> ' + m.file, seg(c, 300, 650)), m.center[0], B.y - pad - 10);
+      const pct = Math.round(seg(c, 350, 1250) * 100);
+      const hex = (Math.floor(rnd(Math.floor(c / 60)) * 65535)).toString(16).toUpperCase().padStart(4, '0');
+      ctx.fillText(pct < 100 ? `DECRYPT ${String(pct).padStart(3, ' ')}%  0x${hex}` : 'DECRYPT 100%  VERIFIED', m.center[0], B.y + B.h + pad + 18);
+      ctx.restore();
+    }
+
+    // DOCK
+    if (c >= 1350 && c < IMPACT + 260) {
+      const u = eio(seg(c, 1350, IMPACT));
+      const a = { x: A.x + A.w / 2, y: A.y + A.h / 2 }, b = { x: R.x + R.w / 2, y: R.y + R.h / 2 };
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      let nx = -(b.y - a.y), ny = b.x - a.x; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      if (ny > 0) { nx = -nx; ny = -ny; }       // bow upward
+      const K = { x: mx + nx * 80, y: my + ny * 80 };
+      const at = (v) => ({ x: (1 - v) ** 2 * a.x + 2 * (1 - v) * v * K.x + v * v * b.x, y: (1 - v) ** 2 * a.y + 2 * (1 - v) * v * K.y + v * v * b.y });
+      const rectAt = (v) => { const p = at(v), w = lerp(A.w, R.w, v), h = lerp(A.h, R.h, v); return { x: p.x - w / 2, y: p.y - h / 2, w, h }; };
+      // trail
+      const ta = c < IMPACT ? 1 : 1 - seg(c, IMPACT, IMPACT + 260);
+      ctx.save(); ctx.lineCap = 'round';
+      for (let k = 1; k <= 24; k++) {
+        const v0 = u * (k - 1) / 24, v1 = u * k / 24, p0 = at(v0), p1 = at(v1);
+        ctx.strokeStyle = `rgba(0,243,255,${0.75 * (k / 24) * ta})`; ctx.lineWidth = 1 + 2.5 * (k / 24);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      }
+      ctx.restore();
+      if (c < IMPACT) {
+        [[0.16, 0.12], [0.08, 0.3]].forEach(([d, al]) => { if (u - d > 0) drawModule(m, rectAt(eio(Math.max(0, seg(c, 1350, IMPACT) - d))), [1, 1, 1, 1], al); });
+        drawModule(m, rectAt(u), [1, 1, 1, 1], 1);
+      }
+    }
+
+    // IMPACT
+    if (c >= IMPACT) {
+      const dt = c - IMPACT, cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+      const fl = Math.exp(-dt / 110);
+      if (fl > 0.01) {
+        ctx.fillStyle = `rgba(255,255,255,${0.22 * fl})`; ctx.fillRect(0, 0, W, H);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 110); g.addColorStop(0, `rgba(255,255,255,${0.9 * fl})`); g.addColorStop(1, 'rgba(0,243,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - 110, cy - 110, 220, 220);
+      }
+      [0, 90].forEach((d) => {
+        const q = seg(dt, d, d + 450); if (q <= 0 || q >= 1) return;
+        ctx.save(); ctx.strokeStyle = CYAN; ctx.globalAlpha = (1 - q) * 0.9; ctx.lineWidth = 2 * (1 - q) + 0.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 12 + 160 * eo(q), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+      // sparks
+      const sq = seg(dt, 0, 320);
+      if (sq > 0 && sq < 1) {
+        ctx.save(); ctx.strokeStyle = '#e0fbff'; ctx.lineWidth = 1.2; ctx.globalAlpha = 1 - sq;
+        for (let i = 0; i < 18; i++) {
+          const ang = rnd(i + 3) * Math.PI * 2, sp = 50 + rnd(i + 11) * 90, d0 = sp * eo(sq), d1 = d0 + 8;
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * d0, cy + Math.sin(ang) * d0); ctx.lineTo(cx + Math.cos(ang) * d1, cy + Math.sin(ang) * d1); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // glitch bands + a short screen jitter
+      if (dt < 170) {
+        const k = Math.floor(dt / 40);
+        for (let i = 0; i < 6; i++) {
+          const y = rnd(k * 10 + i) * H, h = 3 + rnd(k * 10 + i + 5) * 14;
+          ctx.fillStyle = i % 2 ? 'rgba(255,0,170,0.18)' : 'rgba(0,243,255,0.22)';
+          ctx.fillRect((rnd(k + i) - 0.5) * 20, y, W, h);
+        }
+        scene.style.transform = `translateX(${(rnd(k + 77) - 0.5) * 6}px)`;
+      }
+      // haptic marks
+      hapticMark(dt, 'HAPTIC 60 ms');
+      if (c >= 2400) hapticMark(c - 2400, 'HAPTIC 15 ms');
+      // the gear's power-up sweep: a bright band rising up the track
+      if (mode === 'gear') {
+        const f = seg(c, 1900, 2350);
+        if (f > 0 && f < 1) {
+          const y = R.y + 22 + (R.h - 44) * (1 - eo(f));
+          ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * f); ctx.fillStyle = '#ffffff'; ctx.fillRect(R.x + 8, y - 1, R.w - 16, 2); ctx.restore();
+        }
+      }
+    }
+    banner(c);
+  }
+
+  function drawModule(m, r, p, a) { m.wire(r, p, a); }
+  function brackets(B, pad, a) {
+    const x0 = B.x - pad, y0 = B.y - pad, x1 = B.x + B.w + pad, y1 = B.y + B.h + pad, L = 10;
+    ctx.save(); ctx.strokeStyle = CYAN; ctx.globalAlpha = a; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0);
+    ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+    ctx.moveTo(x1, y1 - L); ctx.lineTo(x1, y1); ctx.lineTo(x1 - L, y1);
+    ctx.moveTo(x0 + L, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - L);
+    ctx.stroke(); ctx.restore();
+  }
+  function hapticMark(dt, text) {
+    const a = 1 - seg(dt, 200, 500); if (a <= 0 || dt < 0) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = '700 8px JetBrains Mono, monospace'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#facc15'; ctx.fillText('◉ ' + text, W - 12, 46); ctx.restore();
+  }
+  function banner(c) {
+    const m = MODES[mode];
+    if (c < 0) { $('banner').style.opacity = 0; return; }
+    let a, cc;
+    if (still) { cc = 1850 + seg(c, 0, 500) * 700; a = seg(c, 0, 120) * (1 - seg(c, 1500, 1900)); }
+    else { cc = c; a = seg(c, 1950, 2000) * (1 - seg(c, 3500, 3900)); }
+    $('banner').style.opacity = a;
+    $('b1').textContent = typed(m.banner[0], seg(cc, 1950, 2150));
+    $('b2').textContent = typed(m.banner[1], seg(cc, 2050, 2400));
+    $('b3').textContent = typed(m.banner[2], seg(cc, 2300, 2550));
+  }
+  function renderStill(c) {
+    // No flight: a light dim, the slot powers up in place, the banner shows.
+    const cc = c < 0 ? -1 : 1850 + seg(c, 0, 500) * 700;
+    online(cc < 0 ? -1 : cc);
+    banner(c);
+    if (c < 0) return;
+    const R = targetRect;
+    const D = 0.35 * seg(c, 0, 150) * (1 - seg(c, 900, 1200));
+    if (D > 0) { const p = new Path2D(); p.rect(0, 0, W, H); p.addPath(rr(R.x - 5, R.y - 5, R.w + 10, R.h + 10, 14)); ctx.fillStyle = `rgba(2,4,8,${D})`; ctx.fill(p, 'evenodd'); }
+    hapticMark(c, 'HAPTIC 60 ms');
+  }
+
+  // ---------- phase lane ----------
+  function buildLane() {
+    const lane = $('lane'); lane.innerHTML = '';
+    const T = total();
+    const add = (label, a, b, col) => { const d = document.createElement('div'); d.className = 'ph'; d.style.left = (a / T * 100) + '%'; d.style.width = ((b - a) / T * 100) + '%'; d.style.background = col; d.textContent = label; d.title = label; lane.appendChild(d); };
+    add('LINE', 0, PRE, '#1e293b');
+    if (still) add('STILL', PRE, PRE + CER_STILL, '#64748b');
+    else PHASES.forEach(([l, a, b, col]) => add(l, PRE + a, PRE + b, col));
+    add('NEXT STEP', PRE + cerLen(), T, '#1e293b');
+    const h = document.createElement('div'); h.className = 'head'; h.id = 'head'; lane.appendChild(h);
+  }
+
+  // ---------- sound (synthesized, scheduled from the current time) ----------
+  let actx = null, nodes = [];
+  function stopSound() { nodes.forEach((n) => { try { n.stop(); } catch (e) { /* already stopped */ } }); nodes = []; }
+  function noiseBuf() { const b = actx.createBuffer(1, actx.sampleRate, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+  function scheduleSound() {
+    stopSound();
+    if (!sound || speed !== 1) return;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime, at = (ms) => now + (ms - t) / 1000;
+    const out = actx.createGain(); out.gain.value = 0.9; out.connect(actx.destination);
+    const ev = (ms, fn) => { if (ms >= t) fn(at(ms)); };
+    const S = still ? null : PRE;
+    if (S === null) {
+      ev(PRE + 20, (s) => chime(out, s));
+      return;
+    }
+    // The build-up — the exact samples of the game's wavSynth 'module_build' (30 Nov 2026, the user: "energy gathered
+    // into one point, a small silence, then a big blast"): gather 0–1.60 s, silence, the blast at 1.85 s (the landing).
+    ev(S, (s) => {
+      if (!buildBuf) buildBuf = moduleBuildBuffer();
+      const src = actx.createBufferSource(); src.buffer = buildBuf; src.connect(out); src.start(s); nodes.push(src);
+    });
+    ev(S + 1950, (s) => chime(out, s));
+    ev(S + 2400, (s) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = 1800; g.gain.setValueAtTime(0.04, s); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.03); o.connect(g).connect(out); o.start(s); o.stop(s + 0.04); nodes.push(o); });
+  }
+  let buildBuf = null;
+  function moduleBuildBuffer() {
+    const sr = 22050, SILENCE = 1.6, BLAST = 1.85, dur = 3.3, len = Math.floor(dur * sr), TAU = 2 * Math.PI;
+    const buf = actx.createBuffer(1, len, sr), o = buf.getChannelData(0);
+    let lp = 0, lp2 = 0, lp3 = 0, p1 = 0, p2 = 0, p3 = 0, sub = 0, pulse = 0, peak = 0;
+    const aClick = 1 - Math.exp(-TAU * 2500 / sr), aRumble = 1 - Math.exp(-TAU * 180 / sr);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr, noise = Math.random() * 2 - 1; let v = 0;
+      if (t < SILENCE) {
+        const k = t / SILENCE, env = Math.pow(k, 2.2) * Math.min(1, (SILENCE - t) / 0.006);
+        const target = 160 + 560 * k * k, spread = (1 - k) * (1 - k);
+        p1 += TAU * target * (1 - 0.35 * spread) / sr; p2 += TAU * target / sr; p3 += TAU * target * (1 + 0.5 * spread) / sr;
+        const tone = (Math.sin(p1) + Math.sin(p2) + Math.sin(p3)) / 3;
+        lp += (0.01 + 0.35 * k * k * k) * (noise - lp);
+        pulse += (4 + 36 * k * k * k) / sr;
+        v = (tone * 0.55 + lp * 1.4) * env * (0.6 + 0.4 * Math.cos(TAU * pulse)) * 0.5;
+      } else if (t >= BLAST) {
+        // v3 (user, 30 Nov 2026): v1's "tk-DUMF" lands instead of v2's "K-DOOOM", then a quieter rumble rolls away.
+        const u = t - BLAST;
+        sub += TAU * 120 * Math.pow(38 / 120, Math.min(u, 0.28) / 0.28) / sr;
+        const thump = u < 0.34 ? Math.sin(sub) * 0.75 * Math.exp(-u * 27) : 0;
+        lp3 += aClick * (noise - lp3);
+        const click = (noise - lp3) * 0.3 * Math.exp(-u * 195);
+        lp2 += aRumble * (noise - lp2);
+        const rumble = lp2 * 1.6 * (1 - Math.exp(-u * 25)) * Math.exp(-u * 2);
+        v = (thump + click + rumble) * Math.min(1, (dur - t) / 0.03);
+      }
+      o[i] = v; peak = Math.max(peak, Math.abs(v));
+    }
+    if (peak > 0) for (let i = 0; i < len; i++) o[i] *= 0.92 / peak;
+    return buf;
+  }
+  function thump(out, s) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(120, s); o.frequency.exponentialRampToValueAtTime(38, s + 0.28);
+    g.gain.setValueAtTime(0.6, s); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.32);
+    o.connect(g).connect(out); o.start(s); o.stop(s + 0.34); nodes.push(o);
+    const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g2 = actx.createGain();
+    n.buffer = noiseBuf(); f.type = 'highpass'; f.frequency.value = 2500; g2.gain.setValueAtTime(0.25, s); g2.gain.exponentialRampToValueAtTime(0.0001, s + 0.04);
+    n.connect(f).connect(g2).connect(out); n.start(s); n.stop(s + 0.05); nodes.push(n);
+  }
+  function chime(out, s) {
+    [[659.25, 0], [987.77, 0.1], [1318.5, 0.2]].forEach(([fr, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = fr;
+      g.gain.setValueAtTime(0.0001, s + d); g.gain.exponentialRampToValueAtTime(0.14, s + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + d + 0.45);
+      o.connect(g).connect(out); o.start(s + d); o.stop(s + d + 0.5); nodes.push(o);
+    });
+  }
+
+  // ---------- loop + controls ----------
+  let vibrated = {};
+  function tick(now) {
+    if (playing) {
+      const dt = Math.min(64, now - last) * speed; last = now;
+      const before = t;
+      t = Math.min(total(), t + dt);
+      // real vibration on phones that allow it (1× only)
+      if (speed === 1 && navigator.vibrate) {
+        const mark = (ms, pat, key) => { if (before < ms && t >= ms && !vibrated[key]) { vibrated[key] = 1; try { navigator.vibrate(pat); } catch (e) { /* blocked */ } } };
+        if (!still) { mark(PRE + IMPACT, 60, 'i'); mark(PRE + 2400, 15, 'k'); } else mark(PRE, 60, 'i');
+      }
+      if (t >= total()) { playing = false; $('play').textContent = '↻ REPLAY'; }
+    }
+    $('scrub').value = String(Math.round(t));
+    $('clock').textContent = `${t < PRE ? 'line' : Math.round(t - PRE) + ' ms'}`;
+    const head = $('head'); if (head) head.style.left = (t / total() * 100) + '%';
+    render();
+    requestAnimationFrame(tick);
+  }
+  function play() {
+    if (t >= total()) t = 0;
+    playing = true; last = performance.now(); vibrated = {};
+    $('play').textContent = '❚❚ PAUSE';
+    scheduleSound();
+  }
+  function pause() { playing = false; stopSound(); $('play').textContent = '▶ PLAY'; }
+
+  $('play').addEventListener('click', () => playing ? pause() : play());
+  $('scrub').addEventListener('input', (e) => { pause(); t = Number(e.target.value); });
+  document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#modes button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    mode = b.dataset.mode; pause(); t = 0; setScene(); play();
+  }));
+  document.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    speed = Number(b.dataset.speed); if (playing) scheduleSound();
+  }));
+  $('snd').addEventListener('click', () => { sound = !sound; $('snd').setAttribute('aria-pressed', String(sound)); $('snd').textContent = sound ? 'SOUND ON' : 'SOUND OFF'; if (playing) scheduleSound(); });
+  $('still').addEventListener('click', () => { still = !still; $('still').setAttribute('aria-pressed', String(still)); pause(); t = 0; setScene(); });
+  screen.addEventListener('click', () => {
+    const c = t - PRE;
+    if (!still && c >= 0 && c < CER - 400) { t = PRE + CER - 400; if (playing) scheduleSound(); }  // skip: land on the release, banner up
+    else if (!playing) play();
+  });
+
+  window.addEventListener('resize', fit);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { still = true; $('still').setAttribute('aria-pressed', 'true'); }
+  setScene(); fit();
+  // Rest frame: the gear installed, banner up (complete at rest for a thumbnail); PLAY runs it from the start.
+  t = PRE + 2700;
+  requestAnimationFrame(tick);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+})();
+</script>

@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stella Octangula 3D Data Core Prototype — Zero Day Protocol R&D Lab</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: #030712;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Glassmorphism utility */
+    .glass-panel {
+      background: rgba(13, 17, 28, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.65), 0 0 20px 0 rgba(0, 240, 255, 0.05);
+    }
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+    .glass-btn:active {
+      transform: translateY(0);
+    }
+    /* Range Slider Styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 9999px;
+      height: 5px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+    }
+    /* Smooth SVG polygons rendering */
+    polygon, line, circle {
+      transition: stroke 0.2s ease, fill 0.2s ease;
+      vector-effect: non-scaling-stroke;
+    }
+    /* Custom Scrollbar for HUD overflow on mobile */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+  </style>
+
+  <meta name="description" content="Interactive 3D SVG dual intersecting tetrahedra geometry behind Zero Day Protocol Data Cores.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/stella-octangula.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stella Octangula 3D Data Core Prototype — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Interactive 3D SVG dual intersecting tetrahedra geometry behind Zero Day Protocol Data Cores.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/stella-octangula.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body class="relative w-screen h-screen m-0 p-0 overflow-hidden text-slate-100 flex flex-col justify-between">
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+
+  <!-- Ambient Cinematic Background Glows -->
+  <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-[20%] -left-[10%] w-[50vw] h-[50vw] rounded-full bg-cyan-600/10 blur-[130px]"></div>
+    <div class="absolute -bottom-[20%] -right-[10%] w-[55vw] h-[55vw] rounded-full bg-pink-600/10 blur-[140px]"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40vw] h-[40vw] rounded-full bg-indigo-900/10 blur-[120px]"></div>
+    <!-- Subtle technical grid -->
+    <div class="w-full h-full opacity-15" style="background-image: radial-gradient(rgba(255,255,255,0.15) 1px, transparent 1px); background-size: 32px 32px;"></div>
+  </div>
+
+  <!-- Interactive 3D SVG Canvas Container -->
+  <div id="canvas-container" class="absolute inset-0 z-10 cursor-grab active:cursor-grabbing flex items-center justify-center">
+    <svg id="svg-stage" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Dynamic Glow Filters -->
+        <filter id="glow-t1" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur1"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur2"/>
+          <feMerge>
+            <feMergeNode in="blur2"/>
+            <feMergeNode in="blur1"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="glow-t2" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur1"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur2"/>
+          <feMerge>
+            <feMergeNode in="blur2"/>
+            <feMergeNode in="blur1"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <filter id="glow-axes" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Background Orbit & Grid Decorator (Transforms with Camera) -->
+      <g id="decorations-layer"></g>
+
+      <!-- Axes Layer (Under/Behind faces) -->
+      <g id="axes-layer"></g>
+
+      <!-- Main 3D Compound Layer (Screen blend mode for additive luminous intersection) -->
+      <g id="geometry-layer" style="mix-blend-mode: screen;"></g>
+
+      <!-- Vertices & Nodes Layer -->
+      <g id="nodes-layer"></g>
+
+      <!-- Vector Indicators / Legend overlay in SVG -->
+      <g id="indicators-layer"></g>
+    </svg>
+  </div>
+
+  <!-- Header / Metadata Overlay -->
+  <header class="relative z-20 p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between pointer-events-none gap-3">
+    <div class="pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+        <h1 class="text-lg md:text-xl font-bold tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-200 to-pink-400">
+          Stella Octangula
+        </h1>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-mono-code border border-white/15">3D SVG</span>
+      </div>
+      <p class="text-xs text-slate-400 max-w-sm mt-0.5">
+        Dual symmetric concentric tetrahedra compound with orthogonal rotational dynamics &amp; depth-sorted transparent projection.
+      </p>
+    </div>
+
+    <!-- Live Telemetry Badge -->
+    <div class="pointer-events-auto glass-panel px-3.5 py-1.5 rounded-xl flex items-center gap-4 text-xs font-mono-code text-slate-300">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full" id="t1-badge-color"></span>
+        <span>T1: <span id="t1-angle-readout" class="text-cyan-300">0°</span> (W→E)</span>
+      </div>
+      <div class="h-3 w-px bg-white/20"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full" id="t2-badge-color"></span>
+        <span>T2: <span id="t2-angle-readout" class="text-pink-300">0°</span> (NW→SE)</span>
+      </div>
+      <div class="h-3 w-px bg-white/20 hidden md:block"></div>
+      <div class="hidden md:flex items-center gap-1 text-slate-400">
+        <span>FPS:</span>
+        <span id="fps-counter" class="text-emerald-400">60</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Help / Drag Hint -->
+  <div class="relative z-20 pointer-events-none self-center mb-2 text-center transition-opacity duration-700" id="drag-hint">
+    <div class="glass-panel px-3 py-1 rounded-full text-[11px] font-mono-code text-slate-400 flex items-center gap-2">
+      <svg class="w-3.5 h-3.5 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/>
+      </svg>
+      <span>Drag to orbit 3D camera • Scroll / Pinch to zoom</span>
+    </div>
+  </div>
+
+  <!-- Bottom Glassmorphic Control Dock -->
+  <footer class="relative z-30 p-3 md:p-6 w-full flex justify-center pointer-events-none">
+    <div class="pointer-events-auto glass-panel p-3.5 md:p-4 rounded-2xl w-full max-w-4xl max-h-[46vh] md:max-h-none overflow-y-auto custom-scroll flex flex-col gap-3.5">
+      
+      <!-- Top Row: Global Actions & Theme Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10">
+        <!-- Main Controls -->
+        <div class="flex items-center gap-2">
+          <button id="btn-play" class="glass-btn px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-white hover:text-cyan-300">
+            <svg id="icon-pause" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <svg id="icon-play" class="w-3.5 h-3.5 fill-current hidden" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span id="label-pause">Pause</span>
+          </button>
+
+          <button id="btn-reset-cam" class="glass-btn px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white" title="Reset camera to default view">
+            <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reset View</span>
+          </button>
+
+          <button id="btn-auto-orbit" class="glass-btn px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-slate-300 border-cyan-500/40 bg-cyan-500/10">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span>Auto Orbit</span>
+          </button>
+        </div>
+
+        <!-- Themes -->
+        <div class="flex items-center gap-1 text-xs">
+          <span class="text-slate-400 mr-1 text-[11px] font-mono-code">THEME:</span>
+          <button data-theme="cyber" class="theme-btn px-2.5 py-1 rounded-md text-[11px] font-medium border border-cyan-400 bg-cyan-400/20 text-cyan-200">Cyber</button>
+          <button data-theme="solar" class="theme-btn px-2.5 py-1 rounded-md text-[11px] font-medium border border-transparent hover:border-white/20 text-slate-300">Solar</button>
+          <button data-theme="matrix" class="theme-btn px-2.5 py-1 rounded-md text-[11px] font-medium border border-transparent hover:border-white/20 text-slate-300">Emerald</button>
+          <button data-theme="prism" class="theme-btn px-2.5 py-1 rounded-md text-[11px] font-medium border border-transparent hover:border-white/20 text-slate-300">Ghost</button>
+        </div>
+      </div>
+
+      <!-- Second Row: Sliders & Toggles Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        
+        <!-- Speed T1 (West to East) -->
+        <div class="flex flex-col gap-1.5 bg-black/20 p-2.5 rounded-xl border border-white/5">
+          <div class="flex justify-between items-center text-slate-300">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              <span>T1 (W→E) Speed</span>
+            </span>
+            <span id="val-speed1" class="font-mono-code text-cyan-400">1.0x</span>
+          </div>
+          <input id="slider-speed1" type="range" min="-3" max="3" step="0.1" value="1.0" class="w-full accent-cyan-400">
+          <div class="flex justify-between text-[10px] font-mono-code text-slate-500">
+            <span>Reverse</span><span>Stop</span><span>+3x</span>
+          </div>
+        </div>
+
+        <!-- Speed T2 (NW to SE) -->
+        <div class="flex flex-col gap-1.5 bg-black/20 p-2.5 rounded-xl border border-white/5">
+          <div class="flex justify-between items-center text-slate-300">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-pink-400"></span>
+              <span>T2 (NW→SE) Speed</span>
+            </span>
+            <span id="val-speed2" class="font-mono-code text-pink-400">1.0x</span>
+          </div>
+          <input id="slider-speed2" type="range" min="-3" max="3" step="0.1" value="1.0" class="w-full accent-pink-400">
+          <div class="flex justify-between text-[10px] font-mono-code text-slate-500">
+            <span>Reverse</span><span>Stop</span><span>+3x</span>
+          </div>
+        </div>
+
+        <!-- Face Opacity Slider -->
+        <div class="flex flex-col gap-1.5 bg-black/20 p-2.5 rounded-xl border border-white/5">
+          <div class="flex justify-between items-center text-slate-300">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              <span>Face Opacity</span>
+            </span>
+            <span id="val-opacity" class="font-mono-code text-indigo-300">22%</span>
+          </div>
+          <input id="slider-opacity" type="range" min="0" max="0.75" step="0.01" value="0.22" class="w-full accent-indigo-400">
+          <div class="flex justify-between text-[10px] font-mono-code text-slate-500">
+            <span>Wireframe</span><span>Medium</span><span>Crystal</span>
+          </div>
+        </div>
+
+        <!-- Display Toggles Panel -->
+        <div class="flex flex-col justify-center gap-2 bg-black/20 p-2.5 rounded-xl border border-white/5">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>Rotation Axes</span>
+            </span>
+            <input type="checkbox" id="toggle-axes" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer">
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" stroke-width="2"/><circle cx="19" cy="5" r="2" stroke-width="2"/><circle cx="5" cy="19" r="2" stroke-width="2"/></svg>
+              <span>Vertex Nodes</span>
+            </span>
+            <input type="checkbox" id="toggle-nodes" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer">
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Application Logic & 3D Math Engine -->
+  <script>
+    /**
+     * STELLA OCTANGULA 3D SVG ENGINE
+     * Compound of two regular concentric tetrahedra sharing origin (0,0,0).
+     */
+
+    // --- GEOMETRIC DEFINITIONS ---
+    // Scale factor for normalized coordinates
+    const BASE_SCALE = 1.35;
+
+    // Tetrahedron 1 base vertices:
+    // (1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)
+    const T1_BASE_VERTICES = [
+      { x:  1, y:  1, z:  1 }, // V0
+      { x:  1, y: -1, z: -1 }, // V1
+      { x: -1, y:  1, z: -1 }, // V2
+      { x: -1, y: -1, z:  1 }  // V3
+    ].map(v => ({ x: v.x * BASE_SCALE, y: v.y * BASE_SCALE, z: v.z * BASE_SCALE }));
+
+    // Tetrahedron 2 base vertices (symmetric inversion):
+    // (-1, -1, -1), (-1, 1, 1), (1, -1, 1), (1, 1, -1)
+    const T2_BASE_VERTICES = [
+      { x: -1, y: -1, z: -1 }, // V4
+      { x: -1, y:  1, z:  1 }, // V5
+      { x:  1, y: -1, z:  1 }, // V6
+      { x:  1, y:  1, z: -1 }  // V7
+    ].map(v => ({ x: v.x * BASE_SCALE, y: v.y * BASE_SCALE, z: v.z * BASE_SCALE }));
+
+    // 4 Triangular faces per tetrahedron (indexes)
+    const T1_FACES = [
+      [0, 1, 2],
+      [0, 2, 3],
+      [0, 3, 1],
+      [1, 3, 2]
+    ];
+
+    const T2_FACES = [
+      [0, 1, 2],
+      [0, 2, 3],
+      [0, 3, 1],
+      [1, 3, 2]
+    ];
+
+    // Edges definitions for clean wireframe stroke rendering
+    const TETRA_EDGES = [
+      [0, 1], [0, 2], [0, 3],
+      [1, 2], [2, 3], [3, 1]
+    ];
+
+    // --- ROTATION AXES DEFINITIONS ---
+    // Axis 1: Vertical Y-axis for West -> East rotation
+    // When looking down the Z axis, a rotation around (0, 1, 0) moves positive-Z (front)
+    // points in +X (East) direction when angle increases.
+    const AXIS_1 = { x: 0, y: 1, z: 0 };
+
+    // Axis 2: Diagonal NW -> SE axis.
+    // Normalized vector along (1, 1, 0) / sqrt(2).
+    // Front points (Z > 0) will tumble in direction u x (0,0,1) = (1/sqrt(2), -1/sqrt(2), 0)
+    // which is top-left (NW) to bottom-right (SE) on screen.
+    const INV_SQRT2 = 1 / Math.sqrt(2);
+    const AXIS_2 = { x: INV_SQRT2, y: INV_SQRT2, z: 0 };
+
+    // --- COLOR THEMES ---
+    const THEMES = {
+      cyber: {
+        name: 'Cyber',
+        t1: {
+          stroke: '#00f0ff',
+          fillRgb: '0, 240, 255',
+          node: '#70f8ff',
+          glow: 'rgba(0, 240, 255, 0.4)'
+        },
+        t2: {
+          stroke: '#ff2882',
+          fillRgb: '255, 40, 130',
+          node: '#ff6ea9',
+          glow: 'rgba(255, 40, 130, 0.4)'
+        },
+        axis1: '#00f0ff',
+        axis2: '#ff2882'
+      },
+      solar: {
+        name: 'Solar',
+        t1: {
+          stroke: '#ffb700',
+          fillRgb: '255, 183, 0',
+          node: '#ffdf78',
+          glow: 'rgba(255, 183, 0, 0.4)'
+        },
+        t2: {
+          stroke: '#b026ff',
+          fillRgb: '176, 38, 255',
+          node: '#d886ff',
+          glow: 'rgba(176, 38, 255, 0.4)'
+        },
+        axis1: '#ffb700',
+        axis2: '#b026ff'
+      },
+      matrix: {
+        name: 'Emerald',
+        t1: {
+          stroke: '#10b981',
+          fillRgb: '16, 185, 129',
+          node: '#6ee7b7',
+          glow: 'rgba(16, 185, 129, 0.4)'
+        },
+        t2: {
+          stroke: '#06b6d4',
+          fillRgb: '6, 182, 212',
+          node: '#67e8f9',
+          glow: 'rgba(6, 182, 212, 0.4)'
+        },
+        axis1: '#10b981',
+        axis2: '#06b6d4'
+      },
+      prism: {
+        name: 'Ghost',
+        t1: {
+          stroke: '#f8fafc',
+          fillRgb: '248, 250, 252',
+          node: '#ffffff',
+          glow: 'rgba(255, 255, 255, 0.35)'
+        },
+        t2: {
+          stroke: '#818cf8',
+          fillRgb: '129, 140, 248',
+          node: '#c7d2fe',
+          glow: 'rgba(129, 140, 248, 0.35)'
+        },
+        axis1: '#f8fafc',
+        axis2: '#818cf8'
+      }
+    };
+
+    // --- APPLICATION STATE ---
+    const state = {
+      // Rotations
+      angle1: 0,
+      angle2: 0,
+      baseSpeed1: 0.016, // West -> East angular velocity
+      baseSpeed2: 0.018, // NW -> SE angular velocity
+      speedMult1: 1.0,
+      speedMult2: 1.0,
+      playing: true,
+
+      // Styling
+      currentTheme: 'cyber',
+      faceOpacity: 0.22,
+      showAxes: true,
+      showNodes: true,
+      autoOrbit: true,
+
+      // Camera
+      camPitch: 0.32,  // X-axis tilt (radians)
+      camYaw: 0.45,    // Y-axis orbit (radians)
+      camDist: 5.4,    // Distance for perspective projection
+      fov: 620,        // Focal length
+
+      // Orbit Dragging State
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      pinchDist: 0
+    };
+
+    // --- DOM REFERENCES ---
+    const svgStage = document.getElementById('svg-stage');
+    const geomLayer = document.getElementById('geometry-layer');
+    const axesLayer = document.getElementById('axes-layer');
+    const nodesLayer = document.getElementById('nodes-layer');
+    const decorLayer = document.getElementById('decorations-layer');
+    const canvasContainer = document.getElementById('canvas-container');
+
+    const btnPlay = document.getElementById('btn-play');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const labelPause = document.getElementById('label-pause');
+    const btnResetCam = document.getElementById('btn-reset-cam');
+    const btnAutoOrbit = document.getElementById('btn-auto-orbit');
+    const sliderSpeed1 = document.getElementById('slider-speed1');
+    const sliderSpeed2 = document.getElementById('slider-speed2');
+    const sliderOpacity = document.getElementById('slider-opacity');
+    const valSpeed1 = document.getElementById('val-speed1');
+    const valSpeed2 = document.getElementById('val-speed2');
+    const valOpacity = document.getElementById('val-opacity');
+    const toggleAxes = document.getElementById('toggle-axes');
+    const toggleNodes = document.getElementById('toggle-nodes');
+    const t1AngleReadout = document.getElementById('t1-angle-readout');
+    const t2AngleReadout = document.getElementById('t2-angle-readout');
+    const t1BadgeColor = document.getElementById('t1-badge-color');
+    const t2BadgeColor = document.getElementById('t2-badge-color');
+    const fpsCounter = document.getElementById('fps-counter');
+    const dragHint = document.getElementById('drag-hint');
+
+    // --- MATH UTILITIES ---
+
+    /**
+     * Rodrigues' Rotation Formula
+     * Rotates vector v around unit axis by theta radians
+     */
+    function rodriguesRotate(v, axis, theta) {
+      const cosA = Math.cos(theta);
+      const sinA = Math.sin(theta);
+      const oneMinusCos = 1.0 - cosA;
+
+      // Dot product (axis . v)
+      const dot = axis.x * v.x + axis.y * v.y + axis.z * v.z;
+
+      // Cross product (axis x v)
+      const crossX = axis.y * v.z - axis.z * v.y;
+      const crossY = axis.z * v.x - axis.x * v.z;
+      const crossZ = axis.x * v.y - axis.y * v.x;
+
+      return {
+        x: v.x * cosA + crossX * sinA + axis.x * dot * oneMinusCos,
+        y: v.y * cosA + crossY * sinA + axis.y * dot * oneMinusCos,
+        z: v.z * cosA + crossZ * sinA + axis.z * dot * oneMinusCos
+      };
+    }
+
+    /**
+     * Camera View Rotation: Pitch then Yaw
+     */
+    function transformCamera(p, pitch, yaw) {
+      // 1. Yaw around global Y
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const x1 = p.x * cosY + p.z * sinY;
+      const y1 = p.y;
+      const z1 = -p.x * sinY + p.z * cosY;
+
+      // 2. Pitch around local X
+      const cosP = Math.cos(pitch);
+      const sinP = Math.sin(pitch);
+      const x2 = x1;
+      const y2 = y1 * cosP - z1 * sinP;
+      const z2 = y1 * sinP + z1 * cosP;
+
+      return { x: x2, y: y2, z: z2 };
+    }
+
+    /**
+     * Perspective Projection onto 2D screen coordinates
+     */
+    function project3D(p, width, height, camDist, fov) {
+      const zEff = p.z + camDist;
+      // Guard against division by near-zero or behind camera
+      const depth = Math.max(zEff, 0.2);
+      const scaleFactor = fov / depth;
+
+      return {
+        x: width / 2 + p.x * scaleFactor,
+        y: height / 2 - p.y * scaleFactor, // Invert Y so positive Y is up
+        depth: depth,
+        scale: scaleFactor
+      };
+    }
+
+    /**
+     * Compute polygon surface normal
+     */
+    function computeFaceNormal(p0, p1, p2) {
+      const v0x = p1.x - p0.x, v0y = p1.y - p0.y, v0z = p1.z - p0.z;
+      const v1x = p2.x - p0.x, v1y = p2.y - p0.y, v1z = p2.z - p0.z;
+      
+      const nx = v0y * v1z - v0z * v1y;
+      const ny = v0z * v1x - v0x * v1z;
+      const nz = v0x * v1y - v0y * v1x;
+      
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      return { x: nx / len, y: ny / len, z: nz / len };
+    }
+
+    // --- RENDER PIPELINE ---
+
+    function updateBadgeColors() {
+      const theme = THEMES[state.currentTheme];
+      t1BadgeColor.style.backgroundColor = theme.t1.stroke;
+      t2BadgeColor.style.backgroundColor = theme.t2.stroke;
+    }
+
+    function renderScene() {
+      const rect = svgStage.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+
+      if (width === 0 || height === 0) return;
+
+      const theme = THEMES[state.currentTheme];
+
+      // 1. Compute Rotated Object Coordinates for both Tetrahedra
+      // Tetrahedron 1: Rotates around Axis 1 (0, 1, 0)
+      const t1Rotated = T1_BASE_VERTICES.map(v => rodriguesRotate(v, AXIS_1, state.angle1));
+      // Tetrahedron 2: Rotates around Axis 2 (1, 1, 0)/sqrt(2)
+      const t2Rotated = T2_BASE_VERTICES.map(v => rodriguesRotate(v, AXIS_2, state.angle2));
+
+      // 2. Transform through Camera Orientation
+      const t1Cam = t1Rotated.map(v => transformCamera(v, state.camPitch, state.camYaw));
+      const t2Cam = t2Rotated.map(v => transformCamera(v, state.camPitch, state.camYaw));
+
+      // 3. Project to 2D
+      const t1Proj = t1Cam.map(v => project3D(v, width, height, state.camDist, state.fov));
+      const t2Proj = t2Cam.map(v => project3D(v, width, height, state.camDist, state.fov));
+
+      // 4. Construct All 8 Faces from both tetrahedra
+      const facesToRender = [];
+
+      // Light direction for subtle crystalline shading
+      const lightDir = { x: 0.35, y: 0.65, z: 0.67 };
+
+      // Process T1 faces
+      T1_FACES.forEach((indices, faceIdx) => {
+        const c0 = t1Cam[indices[0]], c1 = t1Cam[indices[1]], c2 = t1Cam[indices[2]];
+        const p0 = t1Proj[indices[0]], p1 = t1Proj[indices[1]], p2 = t1Proj[indices[2]];
+        
+        const centroidZ = (c0.z + c1.z + c2.z) / 3;
+        const normal = computeFaceNormal(c0, c1, c2);
+        
+        // Crystalline illumination factor (dot product with light)
+        const dot = Math.max(0.1, Math.min(1.0, normal.x * lightDir.x + normal.y * lightDir.y + normal.z * lightDir.z));
+        const alpha = Math.min(0.9, state.faceOpacity * (0.8 + 0.5 * dot));
+
+        facesToRender.push({
+          tetraId: 1,
+          faceId: `t1-f${faceIdx}`,
+          points: `${p0.x.toFixed(1)},${p0.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`,
+          centroidZ: centroidZ,
+          stroke: theme.t1.stroke,
+          fill: `rgba(${theme.t1.fillRgb}, ${alpha})`,
+          depth: centroidZ
+        });
+      });
+
+      // Process T2 faces
+      T2_FACES.forEach((indices, faceIdx) => {
+        const c0 = t2Cam[indices[0]], c1 = t2Cam[indices[1]], c2 = t2Cam[indices[2]];
+        const p0 = t2Proj[indices[0]], p1 = t2Proj[indices[1]], p2 = t2Proj[indices[2]];
+        
+        const centroidZ = (c0.z + c1.z + c2.z) / 3;
+        const normal = computeFaceNormal(c0, c1, c2);
+        
+        const dot = Math.max(0.1, Math.min(1.0, normal.x * lightDir.x + normal.y * lightDir.y + normal.z * lightDir.z));
+        const alpha = Math.min(0.9, state.faceOpacity * (0.8 + 0.5 * dot));
+
+        facesToRender.push({
+          tetraId: 2,
+          faceId: `t2-f${faceIdx}`,
+          points: `${p0.x.toFixed(1)},${p0.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`,
+          centroidZ: centroidZ,
+          stroke: theme.t2.stroke,
+          fill: `rgba(${theme.t2.fillRgb}, ${alpha})`,
+          depth: centroidZ
+        });
+      });
+
+      // 5. PAINTER'S ALGORITHM: Sort all 8 faces from furthest away to nearest
+      // In camera space, smaller Z means further back (away from camera).
+      facesToRender.sort((a, b) => a.centroidZ - b.centroidZ);
+
+      // 6. Render Faces & Edges into SVG
+      let geomHtml = '';
+      facesToRender.forEach(face => {
+        geomHtml += `<polygon points="${face.points}" fill="${face.fill}" stroke="${face.stroke}" stroke-width="1.6" stroke-linejoin="round" />`;
+      });
+      geomLayer.innerHTML = geomHtml;
+
+      // 7. Render Rotation Axes & Indicators if toggled
+      if (state.showAxes) {
+        let axesHtml = '';
+        const axisLength = 2.45 * BASE_SCALE;
+
+        // Axis 1: (0, 1, 0) - West to East rotation
+        const a1Start = transformCamera({ x: 0, y: -axisLength, z: 0 }, state.camPitch, state.camYaw);
+        const a1End   = transformCamera({ x: 0, y:  axisLength, z: 0 }, state.camPitch, state.camYaw);
+        const pA1Start = project3D(a1Start, width, height, state.camDist, state.fov);
+        const pA1End   = project3D(a1End, width, height, state.camDist, state.fov);
+
+        axesHtml += `
+          <g filter="url(#glow-axes)">
+            <line x1="${pA1Start.x.toFixed(1)}" y1="${pA1Start.y.toFixed(1)}" x2="${pA1End.x.toFixed(1)}" y2="${pA1End.y.toFixed(1)}"
+              stroke="${theme.axis1}" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.65" />
+            <circle cx="${pA1End.x.toFixed(1)}" cy="${pA1End.y.toFixed(1)}" r="3.5" fill="${theme.axis1}" />
+          </g>
+        `;
+
+        // Axis 2: (1, 1, 0)/sqrt(2) - NW to SE rotation
+        const ax = AXIS_2.x * axisLength;
+        const ay = AXIS_2.y * axisLength;
+        const a2Start = transformCamera({ x: -ax, y: -ay, z: 0 }, state.camPitch, state.camYaw);
+        const a2End   = transformCamera({ x:  ax, y:  ay, z: 0 }, state.camPitch, state.camYaw);
+        const pA2Start = project3D(a2Start, width, height, state.camDist, state.fov);
+        const pA2End   = project3D(a2End, width, height, state.camDist, state.fov);
+
+        axesHtml += `
+          <g filter="url(#glow-axes)">
+            <line x1="${pA2Start.x.toFixed(1)}" y1="${pA2Start.y.toFixed(1)}" x2="${pA2End.x.toFixed(1)}" y2="${pA2End.y.toFixed(1)}"
+              stroke="${theme.axis2}" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.65" />
+            <circle cx="${pA2End.x.toFixed(1)}" cy="${pA2End.y.toFixed(1)}" r="3.5" fill="${theme.axis2}" />
+          </g>
+        `;
+
+        axesLayer.innerHTML = axesHtml;
+      } else {
+        axesLayer.innerHTML = '';
+      }
+
+      // 8. Render Vertex Nodes if toggled
+      if (state.showNodes) {
+        // Collect all 8 vertices, sort by camera Z for correct occlusion
+        const nodesList = [];
+        t1Cam.forEach((c, idx) => {
+          nodesList.push({
+            p: t1Proj[idx],
+            z: c.z,
+            color: theme.t1.node,
+            stroke: theme.t1.stroke
+          });
+        });
+        t2Cam.forEach((c, idx) => {
+          nodesList.push({
+            p: t2Proj[idx],
+            z: c.z,
+            color: theme.t2.node,
+            stroke: theme.t2.stroke
+          });
+        });
+        nodesList.sort((a, b) => a.z - b.z);
+
+        let nodesHtml = '';
+        nodesList.forEach(node => {
+          const r = Math.max(2.5, Math.min(6.5, 4.2 * (state.fov / (node.p.depth * 140))));
+          nodesHtml += `
+            <circle cx="${node.p.x.toFixed(1)}" cy="${node.p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${node.color}" stroke="${node.stroke}" stroke-width="1.5">
+            </circle>
+          `;
+        });
+        nodesLayer.innerHTML = nodesHtml;
+      } else {
+        nodesLayer.innerHTML = '';
+      }
+
+      // Update angle readout display
+      const deg1 = Math.round(((state.angle1 % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) * (180 / Math.PI));
+      const deg2 = Math.round(((state.angle2 % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) * (180 / Math.PI));
+      t1AngleReadout.textContent = `${deg1}°`;
+      t2AngleReadout.textContent = `${deg2}°`;
+    }
+
+    // --- ANIMATION LOOP ---
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let lastFpsUpdate = performance.now();
+
+    function animationLoop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1); // clamp delta to 100ms
+      lastTime = now;
+
+      // FPS tracking
+      frameCount++;
+      if (now - lastFpsUpdate >= 500) {
+        const currentFps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+        fpsCounter.textContent = currentFps;
+        frameCount = 0;
+        lastFpsUpdate = now;
+      }
+
+      if (state.playing) {
+        // Continuous rotation updates
+        // T1: rotates West to East (yaw around (0,1,0))
+        state.angle1 += state.baseSpeed1 * state.speedMult1 * (dt * 60);
+        // T2: rotates NW to SE (diagonal tumble around (1,1,0)/sqrt(2))
+        state.angle2 += state.baseSpeed2 * state.speedMult2 * (dt * 60);
+
+        // Slow camera auto-orbit when idle
+        if (state.autoOrbit && !state.isDragging) {
+          state.camYaw += 0.003 * (dt * 60);
+        }
+      }
+
+      renderScene();
+      requestAnimationFrame(animationLoop);
+    }
+
+    // --- INTERACTIVE ORBIT & GESTURE CONTROLS ---
+
+    function onPointerDown(e) {
+      state.isDragging = true;
+      state.lastMouseX = e.clientX || (e.touches && e.touches[0].clientX);
+      state.lastMouseY = e.clientY || (e.touches && e.touches[0].clientY);
+      
+      // Hide drag hint on first user interaction
+      if (dragHint) {
+        dragHint.style.opacity = '0';
+        setTimeout(() => dragHint.remove(), 700);
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!state.isDragging) return;
+
+      const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+      const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+      // Handle two-finger pinch zoom
+      if (e.touches && e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (state.pinchDist > 0) {
+          const delta = dist - state.pinchDist;
+          state.camDist = Math.max(2.8, Math.min(10.0, state.camDist - delta * 0.015));
+        }
+        state.pinchDist = dist;
+        return;
+      }
+
+      if (clientX === undefined || clientY === undefined) return;
+
+      const deltaX = clientX - state.lastMouseX;
+      const deltaY = clientY - state.lastMouseY;
+
+      state.camYaw += deltaX * 0.007;
+      state.camPitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, state.camPitch + deltaY * 0.007));
+
+      state.lastMouseX = clientX;
+      state.lastMouseY = clientY;
+    }
+
+    function onPointerUp() {
+      state.isDragging = false;
+      state.pinchDist = 0;
+    }
+
+    function onWheel(e) {
+      e.preventDefault();
+      const zoomDelta = e.deltaY * 0.0035;
+      state.camDist = Math.max(2.8, Math.min(10.0, state.camDist + zoomDelta));
+    }
+
+    // Attach listeners
+    canvasContainer.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvasContainer.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    canvasContainer.addEventListener('wheel', onWheel, { passive: false });
+
+    // Double-click to reset view
+    canvasContainer.addEventListener('dblclick', () => {
+      resetCamera();
+    });
+
+    function resetCamera() {
+      state.camPitch = 0.32;
+      state.camYaw = 0.45;
+      state.camDist = 5.4;
+    }
+
+    // --- UI EVENT HANDLERS ---
+
+    // Play / Pause
+    btnPlay.addEventListener('click', () => {
+      state.playing = !state.playing;
+      if (state.playing) {
+        iconPause.classList.remove('hidden');
+        iconPlay.classList.add('hidden');
+        labelPause.textContent = 'Pause';
+      } else {
+        iconPause.classList.add('hidden');
+        iconPlay.classList.remove('hidden');
+        labelPause.textContent = 'Play';
+      }
+    });
+
+    // Reset Camera Button
+    btnResetCam.addEventListener('click', resetCamera);
+
+    // Auto Orbit Button
+    btnAutoOrbit.addEventListener('click', () => {
+      state.autoOrbit = !state.autoOrbit;
+      if (state.autoOrbit) {
+        btnAutoOrbit.classList.add('border-cyan-500/40', 'bg-cyan-500/10');
+      } else {
+        btnAutoOrbit.classList.remove('border-cyan-500/40', 'bg-cyan-500/10');
+      }
+    });
+
+    // Speed Sliders
+    sliderSpeed1.addEventListener('input', (e) => {
+      state.speedMult1 = parseFloat(e.target.value);
+      valSpeed1.textContent = `${state.speedMult1.toFixed(1)}x`;
+    });
+
+    sliderSpeed2.addEventListener('input', (e) => {
+      state.speedMult2 = parseFloat(e.target.value);
+      valSpeed2.textContent = `${state.speedMult2.toFixed(1)}x`;
+    });
+
+    // Opacity Slider
+    sliderOpacity.addEventListener('input', (e) => {
+      state.faceOpacity = parseFloat(e.target.value);
+      valOpacity.textContent = `${Math.round(state.faceOpacity * 100)}%`;
+    });
+
+    // Toggles
+    toggleAxes.addEventListener('change', (e) => {
+      state.showAxes = e.target.checked;
+    });
+
+    toggleNodes.addEventListener('change', (e) => {
+      state.showNodes = e.target.checked;
+    });
+
+    // Theme Switcher Buttons
+    const themeButtons = document.querySelectorAll('.theme-btn');
+    themeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const themeKey = btn.dataset.theme;
+        if (THEMES[themeKey]) {
+          state.currentTheme = themeKey;
+          themeButtons.forEach(b => {
+            b.classList.remove('border-cyan-400', 'bg-cyan-400/20', 'text-cyan-200');
+            b.classList.add('border-transparent', 'text-slate-300');
+          });
+          btn.classList.add('border-cyan-400', 'bg-cyan-400/20', 'text-cyan-200');
+          btn.classList.remove('border-transparent', 'text-slate-300');
+          updateBadgeColors();
+        }
+      });
+    });
+
+    // Window Resize Handler
+    window.addEventListener('resize', () => {
+      renderScene();
+    });
+
+    // --- INITIALIZATION ---
+    window.onload = function() {
+      updateBadgeColors();
+      renderScene();
+      requestAnimationFrame(animationLoop);
+    };
+
+  </script>
+</body>
+</html>

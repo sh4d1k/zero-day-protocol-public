@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boot Origin City Mesh Prototype — Zero Day Protocol R&D Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  BootOrigin_LevelMap_Final.html — the level selector as a city (LATOR_fix.md §102), 7 Nov 2026.
+  Argon's boot_origin_city_mesh.html (parcels, side buildings, shapes by kind, target ring, hostile beacons, pills, avenues,
+  the vault plaza + collector bus) without its five sectors (user), on the vertical mesh / ceremonies of LevelMap_City_Mesh.html.
+  Design only — nothing here is app code.
+-->
+<style>
+:root {
+  --bg: #040508; --panel: #090b10; --rule: #181c26;
+  --cyan: #00f0ff; --green: #00ff66; --mag: #ff00ff; --gold: #ffcc00; --red: #ff2244;
+  --text: #e5e7eb; --muted: rgba(255,255,255,.45);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #020204; color: var(--text); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.wrap { display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding: 24px 16px 40px; flex-wrap: wrap; }
+
+/* ---------- phone ---------- */
+.phone { width: 390px; max-width: 100%; height: 844px; border: 10px solid #14161f; border-radius: 44px; background: var(--bg);
+  position: relative; overflow: hidden; box-shadow: 0 0 0 1px #282c3a, 0 30px 80px rgba(0,240,255,.08); flex-shrink: 0; }
+.cam { position: absolute; top: 10px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #000;
+  box-shadow: 0 0 0 2px #111; z-index: 50; }
+.hdr { position: absolute; top: 0; left: 0; right: 0; padding: 32px 14px 8px; background: rgba(9,11,16,.96); border-bottom: 1px solid var(--rule); z-index: 20; text-align: center; backdrop-filter: blur(8px); }
+.hdr .back { position: absolute; left: 14px; top: 32px; color: rgba(255,255,255,.7); font-size: 18px; cursor: pointer; }
+.hdr .jump { position: absolute; right: 14px; top: 30px; color: var(--cyan); font-size: 17px; cursor: pointer; }
+.hdr .sub { font-size: 9px; color: rgba(255,255,255,.35); letter-spacing: .14em; text-transform: uppercase; }
+.hdr .tgt { font-size: 11.5px; font-weight: 800; color: var(--cyan); letter-spacing: .07em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 20px; }
+.prog { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 9px; color: var(--muted); letter-spacing: .06em; }
+.bar { flex: 1; height: 7px; background: #10131c; position: relative; border-radius: 2px; border: 1px solid #242938; overflow: hidden; }
+.bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 5px, rgba(4,5,8,.88) 5px 7px); pointer-events: none; z-index: 2; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #00b84c, var(--green)); border-radius: 1px; box-shadow: 0 0 8px var(--green); transition: width .45s; }
+.bar b { position: absolute; top: -2px; width: 2px; height: 10px; background: var(--mag); box-shadow: 0 0 6px var(--mag); z-index: 3; }
+
+
+.map { position: absolute; top: 112px; bottom: 0; left: 0; right: 0; overflow-y: auto; overflow-x: hidden; cursor: grab; scrollbar-width: none; }
+.map::-webkit-scrollbar { display: none; }
+.map.drag { cursor: grabbing; }
+svg { display: block; user-select: none; }
+
+.card { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 30; background: rgba(9,11,17,.97); border: 1px solid var(--cyan);
+  border-radius: 14px; padding: 12px 14px; transform: translateY(145%); transition: transform .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -10px 30px rgba(0,0,0,.6); }
+.card.show { transform: none; }
+.card .row { display: flex; justify-content: space-between; align-items: center; padding-right: 22px; }
+.card .n { font-size: 10px; color: var(--muted); letter-spacing: .1em; }
+.card .chip { font-size: 9px; padding: 2px 7px; border: 1px solid; border-radius: 4px; letter-spacing: .1em; font-weight: 700; }
+.card .t { font-size: 13px; font-weight: 800; margin: 6px 0 3px; letter-spacing: .04em; }
+.card .meta { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); }
+.card .st { color: var(--gold); font-size: 13px; letter-spacing: 2px; min-height: 16px; }
+.card .x { position: absolute; right: 10px; top: 8px; color: var(--muted); cursor: pointer; font-size: 14px; padding: 4px; }
+.card button { width: 100%; margin-top: 10px; padding: 10px; font: 800 12px 'JetBrains Mono', monospace; letter-spacing: .1em; border-radius: 8px; cursor: pointer;
+  background: rgba(0,240,255,.12); border: 1px solid var(--cyan); color: var(--cyan); transition: .15s; }
+.card button:hover:not(:disabled) { background: rgba(0,240,255,.22); }
+.card button:disabled { opacity: .35; cursor: not-allowed; }
+
+.toast { position: absolute; left: 16px; right: 16px; top: 122px; z-index: 40; padding: 9px 12px; font-size: 10.5px; letter-spacing: .05em; border-radius: 8px;
+  background: rgba(5,6,10,.96); border: 1px solid var(--cyan); color: var(--cyan); opacity: 0; transform: translateY(-6px); transition: .25s; pointer-events: none; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.toast.show { opacity: 1; transform: none; }
+
+.ov { position: absolute; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(5,0,10,.76); backdrop-filter: blur(3px); }
+.ov.show { display: flex; }
+.ov .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.ovbox { position: relative; width: 306px; text-align: center; padding: 22px 18px; border: 1px solid var(--mag); border-radius: 14px; background: rgba(12,4,18,.96);
+  box-shadow: 0 0 45px rgba(255,0,255,.35); }
+.ovk { font-size: 9.5px; letter-spacing: .18em; color: rgba(255,0,255,.75); }
+.ovt { font-size: 18px; font-weight: 800; color: var(--mag); margin-top: 10px; letter-spacing: .06em; text-shadow: 0 0 12px var(--mag); }
+.ovt.glitch { animation: glitch 1.1s steps(2) 2; }
+.ovs { font-size: 13px; font-weight: 800; color: var(--green); letter-spacing: .28em; margin-top: 5px; }
+.ovbox p { font-size: 11px; line-height: 1.55; color: rgba(255,255,255,.75); margin: 12px 0 14px; }
+.ovbox button { padding: 9px 18px; font: 800 12px 'JetBrains Mono', monospace; letter-spacing: .1em; background: rgba(255,0,255,.14); border: 1px solid var(--mag); color: var(--mag); border-radius: 8px; cursor: pointer; }
+
+@keyframes glitch {
+  0% { transform: translate(0); text-shadow: 2px 0 #0ff, -2px 0 #f0f; }
+  25% { transform: translate(-2px, 1px); text-shadow: -3px 0 #0ff, 3px 0 #f0f; clip-path: inset(10% 0 40% 0); }
+  50% { transform: translate(2px, -1px); text-shadow: 3px 0 #0ff, -3px 0 #f0f; clip-path: inset(55% 0 5% 0); }
+  75% { transform: translate(-1px, 0); clip-path: none; }
+  100% { transform: translate(0); text-shadow: 0 0 12px var(--mag); }
+}
+.beacon { transform-box: fill-box; transform-origin: center; animation: pulse 1.3s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.95); opacity: .3; } }
+.spin { transform-box: fill-box; transform-origin: center; animation: spin 6s linear infinite; }
+.target-spin { transform-box: fill-box; transform-origin: center; animation: spin 9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.shake { animation: shake .35s; }
+@keyframes shake { 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
+
+/* ---------- side panel ---------- */
+.side { width: 450px; max-width: 100%; font-size: 12px; line-height: 1.55; }
+.side h1 { font-size: 16px; color: var(--cyan); margin: 0 0 4px; letter-spacing: .06em; }
+.side .lead { color: var(--muted); margin: 0 0 16px; }
+.box { border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.box h2 { font-size: 11px; color: rgba(255,255,255,.55); letter-spacing: .15em; margin: 0 0 10px; text-transform: uppercase; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns button { padding: 8px 10px; font: 700 11px 'JetBrains Mono', monospace; letter-spacing: .06em; background: rgba(0,240,255,.08); border: 1px solid rgba(0,240,255,.5);
+  color: var(--cyan); border-radius: 7px; cursor: pointer; transition: .15s; }
+.btns button:hover:not(:disabled) { background: rgba(0,240,255,.18); }
+.btns button.m { border-color: rgba(255,0,255,.55); color: var(--mag); background: rgba(255,0,255,.08); }
+.btns button.m:hover:not(:disabled) { background: rgba(255,0,255,.18); }
+.btns button:disabled { opacity: .35; cursor: not-allowed; }
+.ctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); flex-wrap: wrap; }
+.ctl input[type=range] { flex: 1; accent-color: var(--cyan); }
+.ctl label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; color: var(--muted); }
+.legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor; margin-right: 7px; vertical-align: -1px; border-radius: 2px; }
+.box ol, .box ul { margin: 0; padding-left: 18px; color: rgba(255,255,255,.74); }
+.box li { margin-bottom: 6px; }
+.box b { color: #fff; }
+.q li { color: #fde68a; }
+@media (max-width: 900px) { .side { width: 390px; } }
+</style>
+
+  <meta name="description" content="Interactive preview of the upcoming Boot Origin City level map where every node is a living building with flowing packets.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/boot-origin-map.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Boot Origin City Mesh Prototype — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Interactive preview of the upcoming Boot Origin City level map where every node is a living building with flowing packets.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/boot-origin-map.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body>
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="cam"></div>
+    <div class="hdr">
+      <div class="back">←</div>
+      <div class="jump" id="bTop" title="Jump to the current target">⌖</div>
+      <div class="sub">SUBNET: BOOT ORIGIN CITY</div>
+      <div class="tgt" id="tgt">TARGET: NODE 01 // LOCALHOST</div>
+      <div class="prog">
+        <span id="pc">CITY CONTROL: 00%</span>
+        <div class="bar"><i id="pb"></i><b id="pt" title="Data Extraction Milestone (05)"></b></div>
+        <span style="color:var(--mag);font-weight:700">DX</span>
+      </div>
+    </div>
+    <div class="map" id="map"><svg id="svg"></svg></div>
+    <div class="toast" id="toast"></div>
+    <div class="card" id="card">
+      <span class="x" id="cx">✕</span>
+      <div class="row"><span class="n" id="cn">NODE 01</span><span class="chip" id="cc">TARGET</span></div>
+      <div class="t" id="ct">LOCALHOST // TRAINING</div>
+      <div class="meta"><span id="cm">BREACH TARGET</span><span class="st" id="cs"></span></div>
+      <button id="cb">[ INITIATE BREACH ]</button>
+    </div>
+    <div class="ov" id="ov">
+      <div class="flash" id="flash"></div>
+      <div class="ovbox">
+        <div class="ovk">// SUBNET MILESTONE · NODES 01–05 BREACHED</div>
+        <div class="ovt" id="ovt">DATA EXTRACTION NODE</div>
+        <div class="ovs">ONLINE</div>
+        <p>The city's vault port is open — pull a <b style="color:#fff">256 MB Ω data core</b> every 12 h for the Decryptor.</p>
+        <button id="ovb">[ CONTINUE ]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <h1>BOOT ORIGIN — LEVEL MAP</h1>
+    <p class="lead">Final merge (7 Nov 2026): Argon's city level selector on the vertical mesh, <b>without the five sectors</b>
+    (<code>LATOR_fix.md</code> §102). Boot Origin's 29 levels in pack&nbsp;A order, node 01 at the bottom. Scroll or drag up, tap a
+    building; <b>⌖</b> jumps to the current target. <code>?c=N</code> opens it with N levels breached.</p>
+
+    <div class="box">
+      <h2>Simulate</h2>
+      <div class="btns">
+        <button id="bBreach">BREACH CURRENT NODE</button>
+        <button id="bDemo" class="m">DEMO 01 → 06</button>
+        <button id="bReset">RESET</button>
+      </div>
+      <div class="ctl">Breached <input type="range" id="sl" min="0" max="29" value="0"><b id="slv">0</b><span>/ 29</span></div>
+      <div class="ctl">
+        <label><input type="checkbox" id="tTraffic" checked> data traffic</label>
+        <label><input type="checkbox" id="tReduced"> reduced motion</label>
+        <label><input type="checkbox" id="tSlow"> slow-mo</label>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>Legend</h2>
+      <div class="legend">
+        <span style="color:var(--green)">breached (parcel powered)</span>
+        <span style="color:var(--cyan)">current target</span>
+        <span style="color:var(--red)">locked · hostile grid</span>
+        <span style="color:var(--mag)">data extraction vault</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>Design (for your OK)</h2>
+      <ol>
+        <li><b>One building per level</b>; the number on it is its position in the city (as today). Ids, groups' layouts and <code>maxUnlockedLevel</code> stay untouched — a new way to draw the same list.</li>
+        <li><b>Bottom → top in level order</b> (node 01 at the bottom) on hand-placed lanes with no label collisions; a circuit trace joins each building to the next. The extra cross links are decoration and light when both ends are breached.</li>
+        <li><b>Each building on its own parcel</b> with 2–3 small side buildings: locked parcels show red hostile beacons, the target a spinning cyan ring, a breach floods the parcel and its side buildings green — the city is taken block by block.</li>
+        <li><b>Shapes by kind</b>: relays carry a dish spire, gates twin pylons, mainframes / vaults / core servers are wide bunkers, nodes 25–29 rise into crown spires; taller further in.</li>
+        <li><b>Data traffic</b> only where you have been: green between breached buildings, cyan into the target, magenta into the vault once online.</li>
+        <li><b>The DATA EXTRACTION vault replaces today's DB SERVER node</b> — on its own plaza beside nodes 01–05, fed by a collector bus; locked until nodes 01–05 are breached (today it is open from the start).</li>
+        <li><b>Breach ceremony</b> (~2 s), played once on return to the map after a win: scan beam, windows and parcel light, ring + "NODE 07 // BREACHED", stars, the trace to the next building, the next one powers on, the camera follows.</li>
+        <li><b>5th breach</b>: the camera flies to the vault, the five links light one by one, the tower assembles, three magenta waves, the ONLINE card.</li>
+        <li><b>Header</b>: ← back, CITY CONTROL % with the DX milestone mark, ⌖ jump to the target.</li>
+        <li>Reduced motion → no movement; states change at once, the cards still show.</li>
+      </ol>
+      <p style="color:var(--muted);margin:10px 0 0">Removed from Argon's version (user, 7 Nov): the five sectors — district plinths, transit highways, the S1–S5 strip and the sector wording.</p>
+    </div>
+
+    <div class="box q">
+      <h2>Open questions</h2>
+      <ul>
+        <li>Players already past node 05 (e.g. Sherlock at 07): the vault simply online, or its ceremony once on their first visit?</li>
+        <li>Locking the vault changes today's flow: the first extraction also unlocks Decryptor slot 2 — move that unlock to the 5th breach? (Slot 3 has been broken since 1.1.3 — <code>LATOR_fix.md</code> §107.)</li>
+        <li>Sounds for the two ceremonies (cued to a track like the globe's unlock)?</li>
+        <li>Other cities (Nexus, Propediem) — the same map with their own milestone building?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------------------------------------------------------------- 29 levels (Boot Origin pack A)
+  const LEVELS = [
+    ['LOCALHOST', 'TRAINING'], ['GATEWAY', 'OVERCLOCK'], ['RELAY', 'INCIDENT LOG'], ['MAINFRAME', 'RECYCLE'],
+    ['DATA VAULT', 'DEEP DIVE'], ['AUX NODE', 'U-TURN TEST'], ['CORE SERVER', 'THE GAUNTLET'], ['MAINFRAME', 'PURE LOGIC'],
+    ['LOGIC GATE', 'THE FLIP-FLOP'], ['DATA BUS', 'THE SHIFT REGISTER'], ['SWITCH FABRIC', 'THE CROSSBAR'], ['SEQUENCER', 'THE BISTABLE'],
+    ['WAVELENGTH GATE', 'THE SPECTRUM LOCK'], ['DARKNET RELAY', 'GHOST PROTOCOL'], ['CIPHER VAULT', 'ASYMMETRIC HANDSHAKE'],
+    ['SUBSPACE TUNNEL', 'EVENT HORIZON'], ['LOAD BALANCER', 'FORK IN THE WIRE'], ['MEMORY BUS', 'BUFFER QUEUE'], ['MEMORY BUS', 'SHIFT RELAY'],
+    ['DEAD SECTOR', 'THE MINEFIELD'], ['PATROL GRID', 'THE SENTRY'], ['BLACK SITE', 'DEMOLITION'], ['DEAD ZONE', 'THE SUPPRESSOR'],
+    ['THE GAUNTLET', 'EVERYTHING AT ONCE'], ['CHECKPOINT', "DEAD MAN'S SWITCH"], ['KEY ESCROW', 'DEAD DROP'], ['RELAY PICKET', 'IT TAKES THE TUNNEL'],
+    ['THE VAULT', 'KILL THE POWER'], ['PRISM NODE', 'FULL SPECTRUM'],
+  ];
+  const N = LEVELS.length, MILESTONE = 5;
+
+  // Hand-placed building lanes (Argon) — nodes 01–05 stay left / centre so the vault's plaza on the right is free
+  const PARCEL_X = [
+    86, 198, 76, 188, 108,
+    276, 128, 304, 82, 224, 104,
+    288, 146, 76, 236, 312, 134, 268,
+    92, 244, 118, 304, 184, 82,
+    264, 116, 292, 138, 200
+  ];
+
+  const W = 400, STEP_Y = 124, Y_BOTTOM_PAD = 110;
+  const H = (N - 1) * STEP_Y + Y_BOTTOM_PAD + 230;
+  const baseY = (i) => H - Y_BOTTOM_PAD - i * STEP_Y;
+
+  const C = { cyan: '#00f0ff', green: '#00ff66', mag: '#ff00ff', gold: '#ffcc00', red: '#ff2244' };
+
+  let seed = 19;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  // ---------------------------------------------------------------- state
+  let cleared = 0, busy = false, selected = null, reduced = false, speed = 1, traffic = true;
+  let vaultPending = false;
+  const stars = new Array(N).fill(0);
+
+  // ---------------------------------------------------------------- svg helpers
+  const NS = 'http://www.w3.org/2000/svg';
+  const S = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const svg = document.getElementById('svg');
+  const mapEl = document.getElementById('map');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const defs = S('defs', {}, svg);
+  defs.innerHTML = `
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="beamG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${C.green}" stop-opacity="0"/>
+      <stop offset=".7" stop-color="${C.green}" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050508"/><stop offset=".75" stop-color="#07101a"/>
+      <stop offset="1" stop-color="#03060a"/></linearGradient>
+    <pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#14141c"/></pattern>`;
+
+  const L = {};
+  ['bg', 'parcels', 'links', 'packets', 'subBuildings', 'buildings', 'fx'].forEach((k) => (L[k] = S('g', {}, svg)));
+  L.packets.setAttribute('filter', 'url(#glow)');
+
+  // ---------------------------------------------------------------- background (user, 7 Nov — from LevelMap_City_Mesh.html):
+  // the sky darkest at the top of the city and lightest where the climb starts, a dot grid, dim abstract city blocks
+  S('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#sky)' }, L.bg);
+  S('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#dots)' }, L.bg);
+  for (let k = 0; k < H / 26; k++) {
+    const w = 18 + rnd() * 54, h = 16 + rnd() * 46, x = rnd() * W - 10, y = rnd() * H;
+    S('rect', { x, y, width: w, height: h, fill: '#07070c', stroke: '#0b0b12', 'stroke-width': 1 }, L.bg);
+    if (rnd() < 0.4) S('rect', { x: x + 3 + rnd() * (w - 8), y: y + 3 + rnd() * (h - 8), width: 3, height: 3, fill: '#11202c' }, L.bg);
+  }
+
+  // Vertical trunk avenues running through the city
+  [44, 142, 246, 356].forEach((ax) => {
+    S('line', { x1: ax, y1: 0, x2: ax, y2: H, stroke: '#0c131d', 'stroke-width': 8 }, L.bg);
+    S('line', { x1: ax, y1: 0, x2: ax, y2: H, stroke: '#152232', 'stroke-width': 1, 'stroke-dasharray': '6 10' }, L.bg);
+  });
+
+
+  // ---------------------------------------------------------------- architectural classification & nodes
+  const archKind = (name, i) => {
+    if (i >= 24) return 'citadel';
+    if (name.includes('VAULT') || name.includes('MAINFRAME') || name.includes('CORE')) return 'bunker';
+    if (name.includes('RELAY') || name.includes('WAVELENGTH') || name.includes('SUBSPACE')) return 'relay';
+    if (name.includes('GATE') || name.includes('CHECKPOINT') || name.includes('SWITCH')) return 'gate';
+    return 'tower';
+  };
+
+  const nodes = LEVELS.map(([a, b], i) => {
+    const kind = archKind(a, i);
+    const w = kind === 'bunker' ? 44 : kind === 'gate' ? 40 : 36;
+    const d = kind === 'bunker' ? 18 : 15;
+    const h = 46 + i * 2.1 + (kind === 'citadel' ? 16 : kind === 'bunker' ? -4 : 6);
+    return {
+      i, name: a, sub: b, kind,
+      x: PARCEL_X[i], y: baseY(i), w, d, h, rise: 9
+    };
+  });
+
+  // The vault's own plaza on the right, beside nodes 01–05
+  const DE = {
+    x: 318, y: baseY(2) + 8, w: 48, d: 18, h: 108, rise: 11, de: true
+  };
+
+  // ---------------------------------------------------------------- parcels & auxiliary city buildings (territory takeover)
+  const makeIsoBox = (parent, x, y, w, d, h, rise) => {
+    const side = S('polygon', { points: `${x + w / 2},${y} ${x + w / 2 + d},${y - rise} ${x + w / 2 + d},${y - h - rise} ${x + w / 2},${y - h}`, 'stroke-width': 0.9 }, parent);
+    const front = S('rect', { x: x - w / 2, y: y - h, width: w, height: h, 'stroke-width': 1 }, parent);
+    const top = S('polygon', { points: `${x - w / 2},${y - h} ${x + w / 2},${y - h} ${x + w / 2 + d},${y - h - rise} ${x - w / 2 + d},${y - h - rise}`, 'stroke-width': 0.9 }, parent);
+    return { front, side, top };
+  };
+
+  nodes.forEach((n) => {
+    const pg = S('g', {}, L.parcels);
+    const px = n.x + n.d / 2, py = n.y + 2;
+    const pw = 96, ph = 54;
+
+    // Territory Parcel Pad (isometric street block under the node + its mini-buildings)
+    n.parcel = S('rect', {
+      x: px - pw / 2, y: py - ph / 2, width: pw, height: ph, rx: 6,
+      fill: 'rgba(12, 14, 22, 0.65)', stroke: '#1c2230', 'stroke-width': 1, 'stroke-dasharray': '4 3'
+    }, pg);
+
+    // Inner parcel street crosswalk ticks
+    n.parcelGrid = S('path', {
+      d: `M${px - pw / 2 + 6},${py} H${px + pw / 2 - 6} M${px},${py - ph / 2 + 6} V${py + ph / 2 - 6}`,
+      stroke: '#151b26', 'stroke-width': 0.8
+    }, pg);
+
+    // 3 Auxiliary Sub-Buildings around the main node that light up when the parcel is captured
+    const offsets = [
+      { dx: -34, dy: 6, w: 14, d: 6, h: 16 + (n.i % 3) * 5, rise: 4 },
+      { dx: 35, dy: -6, w: 15, d: 6, h: 20 + ((n.i + 1) % 3) * 5, rise: 4 },
+      { dx: n.x > 200 ? -32 : 34, dy: -16, w: 12, d: 5, h: 13 + (n.i % 2) * 4, rise: 3 },
+    ];
+    n.subs = offsets.map((o) => {
+      const sg = S('g', {}, L.subBuildings);
+      const sx = n.x + o.dx, sy = n.y + o.dy;
+      const box = makeIsoBox(sg, sx, sy, o.w, o.d, o.h, o.rise);
+      const win1 = S('rect', { x: sx - o.w / 2 + 3, y: sy - o.h + 4, width: 3, height: 3 }, sg);
+      const win2 = S('rect', { x: sx - o.w / 2 + 8, y: sy - o.h + 4, width: 3, height: 3 }, sg);
+      const win3 = S('rect', { x: sx - o.w / 2 + 3, y: sy - o.h + 10, width: 8, height: 2 }, sg);
+      // Hostile/Liberated micro-pylon beacon on the first sub-building
+      const dot = S('circle', { cx: sx + 2, cy: sy - o.h - o.rise - 3, r: 1.5 }, sg);
+      return { ...box, wins: [win1, win2, win3], dot };
+    });
+  });
+
+  // Dedicated Security Plaza for DE Vault
+  const dePlazaG = S('g', {}, L.parcels);
+  DE.plaza = S('rect', {
+    x: DE.x - 36, y: DE.y - 36, width: 92, height: 74, rx: 8,
+    fill: 'rgba(22, 6, 28, 0.5)', stroke: '#35153d', 'stroke-width': 1.2, 'stroke-dasharray': '5 3'
+  }, dePlazaG);
+
+  // ---------------------------------------------------------------- links (Orthogonal City Conduits + PCB Collector Bus)
+  const links = [];
+  const port = (n) => [n.x + n.d / 2, n.y + 5];
+  const mkLink = (a, b, kind) => {
+    let d;
+    if (kind === 'de') {
+      // Orthogonal right-hand PCB collector bus feeding the Data Extraction Plaza
+      const [ax, ay] = port(a);
+      const [ex, ey] = [DE.x + DE.d / 2, DE.y + 5];
+      const busX = 368 + a.i * 3.2;
+      const tapY = ay + 14;
+      d = `M${ax},${ay} V${tapY} H${busX} V${ey + 18} H${ex} V${ey}`;
+    } else {
+      const [ax, ay] = port(a), [bx, by] = port(b);
+      const my = ay + (by - ay) * (kind === 'main' ? 0.5 : 0.35 + rnd() * 0.3);
+      const off = kind === 'mesh' ? 8 : 0;
+      d = `M${ax + off},${ay} V${my} H${bx + off} V${by}`;
+    }
+    const glow = S('path', { d, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, L.links);
+    const core = S('path', { d, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, L.links);
+    const l = { a, b, kind, glow, core, len: core.getTotalLength() };
+    links.push(l);
+    return l;
+  };
+  for (let i = 0; i < N - 1; i++) {
+    mkLink(nodes[i], nodes[i + 1], 'main');
+    if (i < N - 2 && rnd() < 0.42) mkLink(nodes[i], nodes[i + 2], 'mesh');
+  }
+  const deLinks = [0, 1, 2, 3, 4].map((i) => mkLink(nodes[i], DE, 'de'));
+
+  // ---------------------------------------------------------------- main buildings & silhouettes
+  const winRows = (n) => Math.max(2, Math.floor((n.h - 14) / 13));
+  const mkBuilding = (n) => {
+    const g = S('g', { style: 'cursor:pointer' }, L.buildings);
+    const { x, y, w, d, h, rise } = n;
+    n.g = g;
+    n.pad = S('ellipse', { cx: x + d / 2, cy: y + 4, rx: w * 0.95, ry: 7, 'stroke-width': 1.2 }, g);
+    if (!n.de) {
+      n.targetRing = S('ellipse', { cx: x + d / 2, cy: y + 4, rx: w * 1.36, ry: 11.5, fill: 'none', stroke: C.cyan, 'stroke-width': 1.6, 'stroke-dasharray': '8 5', opacity: 0, class: 'target-spin' }, g);
+    }
+    n.side = S('polygon', { points: `${x + w / 2},${y} ${x + w / 2 + d},${y - rise} ${x + w / 2 + d},${y - h - rise} ${x + w / 2},${y - h}`, 'stroke-width': 1 }, g);
+    n.front = S('rect', { x: x - w / 2, y: y - h, width: w, height: h, 'stroke-width': 1.4 }, g);
+    n.top = S('polygon', { points: `${x - w / 2},${y - h} ${x + w / 2},${y - h} ${x + w / 2 + d},${y - h - rise} ${x - w / 2 + d},${y - h - rise}`, 'stroke-width': 1 }, g);
+    n.wins = [];
+    n.roofExtras = [];
+
+    if (!n.de) {
+      const rows = winRows(n);
+      const cols = n.kind === 'bunker' ? 4 : 3;
+      const stepX = n.kind === 'bunker' ? 9.5 : 10.5;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        n.wins.push({ r, el: S('rect', { x: x - w / 2 + 5 + c * stepX, y: y - h + 7 + r * 13, width: 5.5, height: 6.5 }, g), lit: rnd() < 0.86 });
+      }
+
+      // Silhouette variations on the roof
+      if (n.kind === 'relay') {
+        n.roofExtras.push(S('line', { x1: x - 6, y1: y - h - rise / 2, x2: x - 6, y2: y - h - rise / 2 - 18, 'stroke-width': 1.2 }, g));
+        n.roofExtras.push(S('circle', { cx: x - 6, cy: y - h - rise / 2 - 19, r: 2.2, fill: 'none', 'stroke-width': 1.1 }, g));
+      } else if (n.kind === 'gate') {
+        n.roofExtras.push(S('rect', { x: x - w / 2 + 4, y: y - h - 8, width: 6, height: 8, 'stroke-width': 1 }, g));
+        n.roofExtras.push(S('rect', { x: x + w / 2 - 8, y: y - h - 8, width: 6, height: 8, 'stroke-width': 1 }, g));
+      } else if (n.kind === 'citadel') {
+        n.roofExtras.push(S('polygon', { points: `${x - 10},${y - h - 4} ${x + 14},${y - h - 4} ${x + 2},${y - h - 18}`, 'stroke-width': 1.1 }, g));
+      }
+
+      n.ant = S('line', { x1: x + 4, y1: y - h - rise / 2, x2: x + 4, y2: y - h - rise / 2 - 15, 'stroke-width': 1.3 }, g);
+      n.beacon = S('circle', { cx: x + 4, cy: y - h - rise / 2 - 17, r: 3 }, g);
+
+      // High-contrast HUD pill container for node number + stars
+      n.pill = S('rect', { x: x + d / 2 - 23, y: y + 13, width: 46, height: 30, rx: 6, fill: 'rgba(4,5,9,0.92)', stroke: '#1c202c', 'stroke-width': 1.1 }, g);
+      n.label = S('text', { x: x + d / 2, y: y + 26, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 800, 'font-family': 'JetBrains Mono, monospace' }, g);
+      n.label.textContent = pad2(n.i + 1);
+      n.starT = S('text', { x: x + d / 2, y: y + 38, 'text-anchor': 'middle', 'font-size': 9, 'letter-spacing': 1 }, g);
+    } else {
+      // Data Extraction Vault Tower
+      n.emblem = S('g', { class: 'spin' }, g);
+      const cx = x, cy = y - h / 2, R = 10.5;
+      S('polygon', { points: Array.from({ length: 6 }, (_, k) => `${cx + R * Math.cos(Math.PI / 3 * k)},${cy + R * Math.sin(Math.PI / 3 * k)}`).join(' '), fill: 'none', 'stroke-width': 1.6 }, n.emblem);
+      n.coreDot = S('circle', { cx, cy, r: 3.5 }, g);
+      for (let r = 0; r < 3; r++) S('rect', { x: x - w / 2 + 5, y: y - h + 8 + r * 7, width: w - 10, height: 2, fill: '#2a0f2e' }, g);
+      n.pill = S('rect', { x: x + d / 2 - 58, y: y + 14, width: 116, height: 30, rx: 6, fill: 'rgba(10,4,15,0.94)', stroke: '#2e1436', 'stroke-width': 1.1 }, g);
+      n.label = S('text', { x: x + d / 2, y: y + 26, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 800, 'letter-spacing': 1, 'font-family': 'JetBrains Mono, monospace' }, g);
+      n.label.textContent = 'DATA EXTRACTION';
+      n.sub2 = S('text', { x: x + d / 2, y: y + 39, 'text-anchor': 'middle', 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace' }, g);
+    }
+    n.sel = S('ellipse', { cx: x + d / 2, cy: y + 4, rx: w * 1.28, ry: 11, fill: 'none', stroke: '#fff', 'stroke-width': 1.2, 'stroke-dasharray': '3 4', opacity: 0 }, g);
+    g.addEventListener('click', () => { if (!dragMoved) select(n); });
+  };
+  nodes.forEach(mkBuilding);
+  mkBuilding(DE);
+
+  // ---------------------------------------------------------------- painting city & territory states
+  const stateOf = (i) => (i < cleared ? 'cleared' : i === cleared ? 'current' : 'locked');
+  const PAL = {
+    cleared: { stroke: C.green, front: '#04160b', side: '#020e07', top: '#072d16', win: C.green, label: C.green, pad: 'rgba(0,255,102,.13)' },
+    current: { stroke: C.cyan, front: '#05161e', side: '#030e14', top: '#0b2c3a', win: C.cyan, label: C.cyan, pad: 'rgba(0,240,255,.15)' },
+    locked: { stroke: '#2c303d', front: '#0b0c12', side: '#07080c', top: '#11131c', win: '#141720', label: '#454a59', pad: 'rgba(255,34,68,.04)' },
+  };
+
+  const paintNode = (n, st = stateOf(n.i)) => {
+    const p = PAL[st];
+    const isCur = st === 'current', isClr = st === 'cleared';
+
+    // Main building
+    n.front.setAttribute('fill', p.front); n.front.setAttribute('stroke', p.stroke);
+    n.front.setAttribute('stroke-width', isCur ? 2.1 : 1.35);
+    n.side.setAttribute('fill', p.side); n.side.setAttribute('stroke', p.stroke);
+    n.top.setAttribute('fill', p.top); n.top.setAttribute('stroke', p.stroke);
+    n.front.setAttribute('stroke-dasharray', st === 'locked' ? '3 3' : 'none');
+    n.pad.setAttribute('fill', p.pad); n.pad.setAttribute('stroke', st === 'locked' ? '#2a1520' : p.stroke);
+    n.targetRing.setAttribute('opacity', isCur ? 0.9 : 0);
+    n.pill.setAttribute('stroke', isCur ? C.cyan : isClr ? 'rgba(0,255,102,0.45)' : '#1c202c');
+    n.pill.setAttribute('height', isClr ? 30 : 19);
+    n.label.setAttribute('fill', p.label);
+
+    n.roofExtras.forEach((el) => {
+      el.setAttribute('stroke', p.stroke);
+      if (el.tagName !== 'line' && el.getAttribute('fill') !== 'none') el.setAttribute('fill', p.top);
+    });
+
+    n.wins.forEach((w) => {
+      const on = isClr ? w.lit : isCur ? w.lit && rnd() < 0.65 : false;
+      w.el.setAttribute('fill', on ? p.win : '#10131b');
+      w.el.setAttribute('opacity', on ? (isClr ? 0.68 : 0.95) : 1);
+    });
+    n.ant.setAttribute('stroke', st === 'locked' ? '#2a2e3b' : p.stroke);
+    n.beacon.setAttribute('fill', isCur ? C.cyan : isClr ? C.green : C.red);
+    n.beacon.setAttribute('opacity', st === 'locked' ? 0.65 : 1);
+    n.beacon.setAttribute('class', isCur ? 'beacon' : '');
+    n.starT.textContent = isClr ? '★'.repeat(stars[n.i]) + '☆'.repeat(3 - stars[n.i]) : '';
+    n.starT.setAttribute('fill', C.gold);
+    n.g.style.opacity = st === 'locked' ? 0.72 : isClr ? 0.92 : 1;
+
+    // Parcel & Surrounding Sub-Buildings (Territory Takeover feedback)
+    if (isClr) {
+      n.parcel.setAttribute('fill', 'rgba(0, 255, 102, 0.06)');
+      n.parcel.setAttribute('stroke', 'rgba(0, 255, 102, 0.38)');
+      n.parcel.setAttribute('stroke-dasharray', 'none');
+      n.parcelGrid.setAttribute('stroke', 'rgba(0, 255, 102, 0.16)');
+    } else if (isCur) {
+      n.parcel.setAttribute('fill', 'rgba(0, 240, 255, 0.06)');
+      n.parcel.setAttribute('stroke', 'rgba(0, 240, 255, 0.45)');
+      n.parcel.setAttribute('stroke-dasharray', '5 3');
+      n.parcelGrid.setAttribute('stroke', 'rgba(0, 240, 255, 0.2)');
+    } else {
+      n.parcel.setAttribute('fill', 'rgba(12, 14, 22, 0.65)');
+      n.parcel.setAttribute('stroke', 'rgba(255, 34, 68, 0.18)');
+      n.parcel.setAttribute('stroke-dasharray', '3 4');
+      n.parcelGrid.setAttribute('stroke', '#131822');
+    }
+
+    n.subs.forEach((sub) => {
+      sub.front.setAttribute('fill', isClr ? '#04150b' : isCur ? '#05131a' : '#090b10');
+      sub.side.setAttribute('fill', isClr ? '#020d06' : isCur ? '#030b10' : '#06070b');
+      sub.top.setAttribute('fill', isClr ? '#072613' : isCur ? '#08202b' : '#0d1017');
+      const subStroke = isClr ? 'rgba(0,255,102,0.5)' : isCur ? 'rgba(0,240,255,0.45)' : '#1e222e';
+      sub.front.setAttribute('stroke', subStroke);
+      sub.side.setAttribute('stroke', subStroke);
+      sub.top.setAttribute('stroke', subStroke);
+      sub.wins.forEach((w) => {
+        w.setAttribute('fill', isClr ? C.green : isCur ? C.cyan : '#12151f');
+        w.setAttribute('opacity', isClr ? 0.55 : isCur ? 0.45 : 0.8);
+      });
+      sub.dot.setAttribute('fill', isClr ? C.green : isCur ? C.cyan : C.red);
+      sub.dot.setAttribute('opacity', isClr || isCur ? 0.9 : 0.55);
+    });
+  };
+
+  const deOnline = () => cleared >= MILESTONE && !vaultPending;
+  const paintDE = (on = deOnline()) => {
+    const s = on ? C.mag : '#3a1640';
+    DE.front.setAttribute('fill', on ? '#1a0520' : '#0d070f'); DE.front.setAttribute('stroke', s);
+    DE.side.setAttribute('fill', on ? '#110316' : '#09050b'); DE.side.setAttribute('stroke', s);
+    DE.top.setAttribute('fill', on ? '#2c0a33' : '#120914'); DE.top.setAttribute('stroke', s);
+    DE.front.setAttribute('stroke-dasharray', on ? 'none' : '4 3');
+    DE.pad.setAttribute('fill', on ? 'rgba(255,0,255,.14)' : 'rgba(255,0,255,.03)'); DE.pad.setAttribute('stroke', s);
+    DE.plaza.setAttribute('stroke', on ? 'rgba(255,0,255,0.55)' : '#35153d');
+    DE.plaza.setAttribute('fill', on ? 'rgba(35,6,44,0.6)' : 'rgba(18,6,24,0.45)');
+    DE.emblem.setAttribute('stroke', on ? C.mag : '#3a1640');
+    [...DE.emblem.children].forEach((c) => c.setAttribute('stroke', on ? C.mag : '#3a1640'));
+    DE.emblem.style.animationPlayState = on ? 'running' : 'paused';
+    DE.coreDot.setAttribute('fill', on ? '#fff' : '#2a0f2e');
+    DE.pill.setAttribute('stroke', on ? C.mag : '#2a1230');
+    DE.label.setAttribute('fill', on ? C.mag : '#5a2a60');
+    DE.sub2.setAttribute('fill', on ? 'rgba(255,255,255,.7)' : '#5a2a60');
+    DE.sub2.textContent = on ? 'Ω 256 MB · READY' : `LOCKED · ${Math.min(cleared, MILESTONE)}/${MILESTONE} BREACHED`;
+  };
+
+  const linkState = (l) => {
+    if (l.kind === 'de') return deOnline() ? 'de' : 'off';
+    const ia = l.a.i, ib = l.b.i;
+    if (ib < cleared) return 'green';
+    if (l.kind === 'main' && ib === cleared && ia < cleared) return 'cyan';
+    return 'off';
+  };
+  const paintLink = (l) => {
+    const st = linkState(l);
+    const mesh = l.kind === 'mesh';
+    const col = { green: C.green, cyan: C.cyan, de: C.mag }[st];
+    if (st === 'off') {
+      l.core.setAttribute('stroke', l.kind === 'de' ? '#26112d' : '#1b1f2c');
+      l.core.setAttribute('stroke-width', mesh ? 1.2 : 1.8);
+      l.core.setAttribute('stroke-dasharray', '4 6');
+      l.core.setAttribute('opacity', 1);
+      l.glow.setAttribute('stroke', 'none');
+    } else {
+      l.core.setAttribute('stroke', col);
+      l.core.setAttribute('stroke-width', mesh ? 1.3 : 2.1);
+      l.core.setAttribute('stroke-dasharray', 'none');
+      l.core.setAttribute('opacity', mesh ? 0.36 : 0.68);
+      l.glow.setAttribute('stroke', col);
+      l.glow.setAttribute('stroke-width', mesh ? 4 : 8);
+      l.glow.setAttribute('opacity', mesh ? 0.05 : 0.11);
+    }
+  };
+  const paintAll = () => {
+    nodes.forEach((n) => paintNode(n));
+    paintDE();
+    links.forEach(paintLink);
+    header();
+  };
+
+  // ---------------------------------------------------------------- header / card / toast
+  const $ = (id) => document.getElementById(id);
+  const header = () => {
+    const cur = Math.min(cleared, N - 1);
+    const pct = Math.round((cleared / N) * 100);
+    $('tgt').textContent = cleared >= N ? 'SUBNET CLEARED // BOOT ORIGIN' : `TARGET: NODE ${pad2(cur + 1)} // ${nodes[cur].name}`;
+    $('pc').textContent = `CITY CONTROL: ${pad2(pct)}% (${pad2(cleared)}/${N})`;
+    $('pb').style.width = `${(cleared / N) * 100}%`;
+    $('pt').style.left = `${(MILESTONE / N) * 100}%`;
+    $('sl').value = cleared; $('slv').textContent = cleared;
+  };
+  let toastT;
+  const toast = (msg, col = C.cyan) => {
+    const t = $('toast');
+    t.textContent = msg; t.style.color = col; t.style.borderColor = col;
+    t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2300);
+  };
+  const select = (n) => {
+    if (busy) return;
+    if (selected) selected.sel.setAttribute('opacity', 0);
+    selected = n; n.sel.setAttribute('opacity', 0.75);
+    const card = $('card'), btn = $('cb');
+    if (n.de) {
+      const on = deOnline();
+      $('cn').textContent = 'VAULT PLAZA';
+      chip(on ? 'ONLINE' : 'LOCKED', on ? C.mag : '#666');
+      $('ct').textContent = 'DATA EXTRACTION NODE';
+      $('cm').textContent = on ? 'Ω 256 MB CORE · READY' : `BREACH NODES 01–05 (${Math.min(cleared, MILESTONE)}/${MILESTONE})`;
+      $('cs').textContent = '';
+      btn.textContent = on ? '[ EXTRACT 256 MB CORE ]' : '[ LOCKED ]';
+      btn.disabled = !on;
+      styleBtn(C.mag);
+      card.style.borderColor = on ? C.mag : '#444';
+      if (!on) { n.g.classList.remove('shake'); void n.g.getBBox(); n.g.classList.add('shake'); toast('DATA EXTRACTION LOCKED. BREACH NODES 01–05 FIRST.', C.mag); }
+    } else {
+      const st = stateOf(n.i);
+      $('cn').textContent = `NODE ${pad2(n.i + 1)}`;
+      chip({ cleared: 'BREACHED', current: 'TARGET', locked: 'LOCKED' }[st], { cleared: C.green, current: C.cyan, locked: C.red }[st]);
+      $('ct').textContent = `${n.name} // ${n.sub}`;
+      $('cm').textContent = { cleared: 'NODE SECURED', current: 'BREACH TARGET', locked: 'HOSTILE GRID' }[st];
+      $('cs').textContent = st === 'cleared' ? '★'.repeat(stars[n.i]) + '☆'.repeat(3 - stars[n.i]) : '';
+      btn.textContent = { cleared: '[ REPLAY NODE ]', current: '[ INITIATE BREACH ]', locked: '[ LOCKED ]' }[st];
+      btn.disabled = st === 'locked';
+      styleBtn(st === 'cleared' ? C.green : C.cyan);
+      card.style.borderColor = { cleared: C.green, current: C.cyan, locked: '#444' }[st];
+      if (st === 'locked') { n.g.classList.remove('shake'); void n.g.getBBox(); n.g.classList.add('shake'); toast('NODE LOCKED. COMPLETE THE PRIOR SUBNET FIRST.', C.red); }
+    }
+    card.classList.add('show');
+  };
+  const chip = (txt, col) => { const c = $('cc'); c.textContent = txt; c.style.color = col; c.style.borderColor = col; };
+  const styleBtn = (col) => { const b = $('cb'); b.style.color = col; b.style.borderColor = col; b.style.background = col + '1f'; };
+  const closeCard = () => { $('card').classList.remove('show'); if (selected) selected.sel.setAttribute('opacity', 0); selected = null; };
+  $('cx').onclick = closeCard;
+  $('bTop').onclick = () => camTo(nodes[Math.min(cleared, N - 1)]);
+  $('cb').onclick = () => {
+    if (!selected) return;
+    if (selected.de) { toast('DATA CORE EXTRACTED. Ω 256 MB → STASH. NEXT IN 12h 00m.', C.mag); return; }
+    const st = stateOf(selected.i);
+    if (st === 'current') { const i = selected.i; closeCard(); breach(i); }
+    else if (st === 'cleared') toast(`REPLAY NODE ${pad2(selected.i + 1)} — no ceremony on a replay.`, C.green);
+  };
+
+  // ---------------------------------------------------------------- animation helpers
+  const ease = (p) => 1 - Math.pow(1 - p, 3);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms / speed));
+  const tween = (ms, fn, e = ease) => {
+    if (reduced || ms <= 0) { fn(1); return Promise.resolve(); }
+    const dur = ms / speed;
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const step = (t) => { const p = Math.min(1, (t - t0) / dur); fn(e(p)); if (p < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  };
+  const scale = () => mapEl.clientWidth / W;
+  const camTo = (n, instant) => {
+    const target = Math.max(0, (n.y - n.h / 2) * scale() - mapEl.clientHeight * 0.52);
+    if (reduced || instant) { mapEl.scrollTop = target; return Promise.resolve(); }
+    const from = mapEl.scrollTop;
+    return tween(Math.min(1100, 280 + Math.abs(target - from) * 0.5), (p) => (mapEl.scrollTop = from + (target - from) * p), (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2));
+  };
+  const ring = (n, col, maxR = 74, ms = 700) => {
+    const e = S('ellipse', { cx: n.x + n.d / 2, cy: n.y + 4, rx: 8, ry: 3, fill: 'none', stroke: col, 'stroke-width': 2 }, L.fx);
+    return tween(ms, (p) => { e.setAttribute('rx', 8 + p * maxR); e.setAttribute('ry', 3 + p * maxR * 0.35); e.setAttribute('opacity', 1 - p); }).then(() => e.remove());
+  };
+  const floatText = (x, y, txt, col, size = 11) => {
+    const t = S('text', { x, y, 'text-anchor': 'middle', 'font-size': size, 'font-weight': 800, fill: col, 'letter-spacing': 1.5, 'font-family': 'JetBrains Mono, monospace', filter: 'url(#glow)' }, L.fx);
+    t.textContent = txt;
+    tween(1550, (p) => { t.setAttribute('y', y - p * 32); t.setAttribute('opacity', p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3); }, (p) => p).then(() => t.remove());
+  };
+  const traceLink = (l, col, ms = 520) => {
+    const tr = S('path', { d: l.core.getAttribute('d'), fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': l.len, 'stroke-dashoffset': l.len, filter: 'url(#glow)' }, L.fx);
+    return tween(ms, (p) => tr.setAttribute('stroke-dashoffset', l.len * (1 - p))).then(() => tween(300, (p) => tr.setAttribute('opacity', 1 - p))).then(() => tr.remove());
+  };
+
+  // ---------------------------------------------------------------- the breach & territory takeover ceremony
+  async function breach(i) {
+    if (busy || i !== cleared || i >= N) return;
+    busy = true; setButtons();
+    const n = nodes[i];
+    await camTo(n);
+
+    // 1. Scan beam sweeps up the target building
+    const beam = S('rect', { x: n.x - n.w / 2 - 2, y: n.y - 10, width: n.w + n.d + 4, height: 12, fill: 'url(#beamG)' }, L.fx);
+    await tween(460, (p) => beam.setAttribute('y', n.y - 10 - p * (n.h + n.rise)), (p) => p);
+    beam.remove();
+
+    // 2. Building + surrounding parcel sub-buildings power on green
+    stars[i] = rnd() < 0.62 ? 3 : rnd() < 0.75 ? 2 : 1;
+    cleared = i + 1;
+    if (cleared === MILESTONE) vaultPending = true;
+    paintNode(n, 'cleared');
+
+    const rows = winRows(n);
+    n.wins.forEach((w) => w.el.setAttribute('fill', '#10131b'));
+    await tween(400, (p) => {
+      const upTo = rows - Math.floor(p * (rows + 0.999));
+      n.wins.forEach((w) => { if (w.r >= upTo && w.lit) { w.el.setAttribute('fill', C.green); w.el.setAttribute('opacity', 0.8); } });
+    }, (p) => p);
+
+    // 3. Territory shockwave ring, floating status, stars
+    ring(n, C.green);
+    floatText(n.x + n.d / 2, n.y - n.h - 36, `NODE ${pad2(i + 1)} // BREACHED`, C.green);
+
+    n.starT.textContent = '☆☆☆';
+    for (let k = 1; k <= stars[i]; k++) { await sleep(110); n.starT.textContent = '★'.repeat(k) + '☆'.repeat(3 - k); }
+    links.filter((l) => l.kind === 'mesh' && l.b.i === i).forEach(paintLink);
+    header();
+
+    // 4. Trace conduit to the next parcel & power on the next target
+    if (i + 1 < N) {
+      const l = links.find((x) => x.kind === 'main' && x.a.i === i);
+      const prev = links.find((x) => x.kind === 'main' && x.b.i === i);
+      if (prev) paintLink(prev);
+      await traceLink(l, C.cyan);
+      paintLink(l);
+      for (let k = 0; k < 6; k++) spawn(l, C.cyan, 1, 0.6 + k * 0.12);
+      const nx = nodes[i + 1];
+      await tween(500, (p) => {
+        const on = p > 0.85 || rnd() < p;
+        paintNode(nx, on ? 'current' : 'locked');
+      }, (p) => p);
+      paintNode(nx, 'current');
+      ring(nx, C.cyan, 48, 600);
+    } else {
+      const prev = links.find((x) => x.kind === 'main' && x.b.i === i);
+      if (prev) paintLink(prev);
+      floatText(n.x, n.y - n.h - 64, 'BOOT ORIGIN // SUBNET CLEARED', C.gold, 13);
+    }
+    paintDE();
+
+    // 5. The milestone: the Data Extraction vault ceremony
+    if (cleared === MILESTONE) await vaultCeremony();
+    if (cleared < N) await camTo(nodes[cleared]);
+    busy = false; setButtons();
+  }
+
+  async function vaultCeremony() {
+    await sleep(250);
+    await camTo(DE);
+    for (let k = 0; k < deLinks.length; k++) {
+      traceLink(deLinks[k], C.mag, 420);
+      for (let j = 0; j < 3; j++) spawn(deLinks[k], C.mag, 1, 0.5 + j * 0.2);
+      await sleep(165);
+    }
+    await sleep(360);
+    vaultPending = false;
+    deLinks.forEach(paintLink);
+    const parts = [DE.front, DE.side, DE.top];
+    parts.forEach((e) => { e.setAttribute('stroke', C.mag); e.setAttribute('stroke-dasharray', '400'); e.setAttribute('stroke-dashoffset', '400'); });
+    DE.front.setAttribute('fill', '#0d070f');
+    await tween(680, (p) => parts.forEach((e) => e.setAttribute('stroke-dashoffset', 400 * (1 - p))));
+    paintDE(true);
+    parts.forEach((e) => e.removeAttribute('stroke-dashoffset'));
+    DE.emblem.style.opacity = 0;
+    DE.coreDot.setAttribute('r', 0);
+    await tween(420, (p) => { DE.emblem.style.opacity = p; DE.coreDot.setAttribute('r', 3.5 * p); });
+    ring(DE, C.mag, 90, 800); await sleep(190);
+    ring(DE, C.mag, 120, 900); await sleep(190);
+    ring(DE, '#fff', 150, 1000);
+    const ov = $('ov'), fl = $('flash');
+    ov.classList.add('show');
+    $('ovt').classList.remove('glitch'); void $('ovt').offsetWidth; $('ovt').classList.add('glitch');
+    await tween(380, (p) => (fl.style.opacity = 0.55 * (1 - p)));
+    await new Promise((res) => {
+      const done = () => { $('ovb').onclick = null; ov.classList.remove('show'); res(); };
+      $('ovb').onclick = done;
+      setTimeout(done, reduced ? 2500 : 4200 / speed);
+    });
+  }
+
+  // ---------------------------------------------------------------- data traffic & highway cruisers
+  const packets = [];
+  const spawn = (l, col, dir = 1, spd = 0.5 + rnd() * 0.5) => {
+    if (packets.length > 95) return;
+    const g = S('g', {}, L.packets);
+    const head = S('rect', { width: 4, height: 4, x: -2, y: -2, fill: col }, g);
+    const t1 = S('circle', { r: 1.6, fill: col, opacity: 0.5 }, L.packets);
+    const t2 = S('circle', { r: 1.1, fill: col, opacity: 0.25 }, L.packets);
+    let label = null;
+    if (rnd() < 0.13) {
+      label = S('text', { 'font-size': 7, fill: col, opacity: 0.8, 'font-family': 'JetBrains Mono, monospace' }, L.packets);
+      label.textContent = '0x' + Math.floor(rnd() * 255).toString(16).toUpperCase().padStart(2, '0');
+    }
+    packets.push({ l, g, head, t1, t2, label, t: 0, dir, v: 145 * spd });
+  };
+  const posAt = (p, t) => p.l.core.getPointAtLength(p.l.len * (p.dir > 0 ? t : 1 - t));
+  let last = performance.now(), flick = 0;
+  const loop = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000) * speed;
+    last = now;
+    if (traffic && !reduced) {
+      links.forEach((l) => {
+        const st = linkState(l);
+        if (st === 'off') return;
+        const rate = l.kind === 'mesh' ? 0.14 : st === 'de' ? 0.35 : 0.58;
+        if (rnd() < rate * dt) spawn(l, { green: C.green, cyan: C.cyan, de: C.mag }[st], l.kind === 'de' ? 1 : rnd() < 0.82 ? 1 : -1);
+      });
+    }
+    for (let k = packets.length - 1; k >= 0; k--) {
+      const p = packets[k];
+      p.t += (p.v * dt) / p.l.len;
+      if (p.t >= 1 || reduced) { p.g.remove(); p.t1.remove(); p.t2.remove(); if (p.label) p.label.remove(); packets.splice(k, 1); continue; }
+      const a = posAt(p, p.t), b = posAt(p, Math.max(0, p.t - 10 / p.l.len)), c = posAt(p, Math.max(0, p.t - 20 / p.l.len));
+      p.g.setAttribute('transform', `translate(${a.x},${a.y})`);
+      p.t1.setAttribute('cx', b.x); p.t1.setAttribute('cy', b.y);
+      p.t2.setAttribute('cx', c.x); p.t2.setAttribute('cy', c.y);
+      if (p.label) { p.label.setAttribute('x', a.x + 5); p.label.setAttribute('y', a.y - 5); }
+    }
+    flick += dt;
+    if (flick > 0.18 && !busy && cleared < N && !reduced) {
+      flick = 0;
+      const n = nodes[cleared], w = n.wins[Math.floor(rnd() * n.wins.length)];
+      if (w && w.lit) w.el.setAttribute('fill', w.el.getAttribute('fill') === C.cyan ? '#10131b' : C.cyan);
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  // ---------------------------------------------------------------- sizing, panning
+  const fit = () => { const s = scale(); svg.setAttribute('width', mapEl.clientWidth); svg.setAttribute('height', H * s); };
+  window.addEventListener('resize', fit);
+  let dragMoved = false;
+  (() => {
+    let down = false, sx = 0, sl = 0;
+    mapEl.addEventListener('pointerdown', (e) => { if (busy) return; down = true; dragMoved = false; sx = e.clientY; sl = mapEl.scrollTop; });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientY - sx;
+      if (Math.abs(dx) > 6) { dragMoved = true; mapEl.classList.add('drag'); }
+      if (dragMoved) mapEl.scrollTop = sl - dx;
+    });
+    window.addEventListener('pointerup', () => { down = false; mapEl.classList.remove('drag'); setTimeout(() => (dragMoved = false), 0); });
+  })();
+
+  // ---------------------------------------------------------------- controls
+  const setButtons = () => {
+    ['bBreach', 'bDemo', 'bReset'].forEach((id) => ($(id).disabled = busy));
+    $('sl').disabled = busy;
+    $('bBreach').disabled = busy || cleared >= N;
+  };
+  const setCleared = (k) => {
+    cleared = k;
+    vaultPending = false;
+    seed = 99;
+    for (let i = 0; i < N; i++) stars[i] = i < k ? (rnd() < 0.62 ? 3 : rnd() < 0.75 ? 2 : 1) : 0;
+    closeCard();
+    paintAll();
+    camTo(nodes[Math.min(k, N - 1)], true);
+  };
+  $('bBreach').onclick = () => breach(cleared);
+  $('bReset').onclick = () => setCleared(0);
+  $('bDemo').onclick = async () => {
+    if (busy) return;
+    if (cleared >= MILESTONE) setCleared(0);
+    while (cleared <= MILESTONE && cleared < N) { await breach(cleared); await sleep(450); }
+  };
+  $('sl').oninput = (e) => setCleared(+e.target.value);
+  $('tTraffic').onchange = (e) => (traffic = e.target.checked);
+  $('tReduced').onchange = (e) => (reduced = e.target.checked);
+  $('tSlow').onchange = (e) => (speed = e.target.checked ? 0.4 : 1);
+
+  fit();
+  setCleared(Math.max(0, Math.min(N, +(new URLSearchParams(location.search).get("c") || 0))));
+  setButtons();
+})();
+</script>
+</body>
+</html>

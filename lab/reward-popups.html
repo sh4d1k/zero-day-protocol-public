@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>DarkCoin & Quantum Crystal Reward FX — Zero Day Protocol R&D Lab</title>
+  <style>
+    @font-face { font-family: LabMono; src: url('../../../assets/fonts/JetBrainsMono-Regular.ttf'); font-weight: 400; }
+    @font-face { font-family: LabMono; src: url('../../../assets/fonts/JetBrainsMono-Bold.ttf'); font-weight: 700; }
+    @font-face { font-family: LabMono; src: url('../../../assets/fonts/JetBrainsMono-ExtraBold.ttf'); font-weight: 800; }
+    @font-face { font-family: Roboto; src: url('../../../assets/fonts/Roboto-Regular.ttf'); font-weight: 400; }
+    @font-face { font-family: Roboto; src: url('../../../assets/fonts/Roboto-Bold.ttf'); font-weight: 700; }
+    @font-face { font-family: Roboto; src: url('../../../assets/fonts/Roboto-Black.ttf'); font-weight: 900; }
+
+    :root {
+      --bg: #050508;
+      --panel: #0a0a0f;
+      --cyan: #00f3ff;
+      --lab-cyan: #22d3ee;
+      --dc: #eab308;
+      --dc-bright: #facc15;
+      --dc-light: #fef08a;
+      --qc: #c084fc;
+      --qc-bright: #d8b4fe;
+      --qc-light: #f3e8ff;
+      --proxy: #4ade80;
+      --text: #edf2f6;
+      --muted: #9aa6b4;
+      --line: #232a36;
+      --mono: LabMono, ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
+    button, select, input { font: inherit; }
+    button, a, select, input { -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    /* ==================== TOP HEADER ==================== */
+    .review-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--line);
+      background: #080a0f;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 12px; letter-spacing: 0.1em; color: var(--text); text-decoration: none; }
+    .badge-proposal {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--lab-cyan);
+    }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-pill {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #0d121a;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.18s;
+    }
+    .nav-pill:hover { color: var(--text); border-color: #3c4a5e; }
+    .nav-pill.active-dc {
+      color: var(--dc-bright);
+      border-color: var(--dc);
+      background: rgba(234, 179, 8, 0.14);
+      box-shadow: 0 0 14px rgba(234, 179, 8, 0.18);
+    }
+    .nav-pill.active-qc {
+      color: var(--qc-bright);
+      border-color: var(--qc);
+      background: rgba(192, 132, 252, 0.16);
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.22);
+    }
+
+    /* ==================== WORKBENCH LAYOUT ==================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(320px, 404px) minmax(280px, 340px);
+      gap: 40px;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      justify-content: center;
+      align-items: start;
+    }
+
+    /* ==================== PHONE FRAME ==================== */
+    .phone {
+      position: relative;
+      width: 100%;
+      height: 820px;
+      border: 1px solid #2b3240;
+      border-radius: 26px;
+      background: #000000;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      overflow: hidden;
+      user-select: none;
+    }
+    .phone.shake { animation: reward-shake 0.34s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes reward-shake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      18% { transform: translate3d(-4px, 3px, 0); }
+      38% { transform: translate3d(4px, -2px, 0); }
+      58% { transform: translate3d(-3px, -1px, 0); }
+      78% { transform: translate3d(2px, 1px, 0); }
+    }
+
+    /* ==================== BASE GAME SCREEN UNDERNEATH ==================== */
+    .base-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #030408;
+      z-index: 1;
+    }
+    .app-header {
+      background: #0a0a0f;
+      border-bottom: 1px solid #1a1a24;
+      padding: 14px 24px 12px;
+      text-align: center;
+    }
+    .app-header small { display: block; font-size: 10px; color: rgba(255, 255, 255, 0.32); letter-spacing: 0.06em; }
+    .app-header h2 { margin: 2px 0 0; font-size: 12px; color: var(--lab-cyan); letter-spacing: 0.08em; }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 16px;
+      margin: 14px auto 0;
+      width: fit-content;
+      background: #0a0a0f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      position: relative;
+      z-index: 45; /* stays visible at top during collect flight! */
+      transition: transform 0.22s;
+    }
+    .hud-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .hud-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .hud-proxies { color: var(--proxy); text-shadow: 0 0 6px var(--proxy); }
+    .hud-dc { color: var(--dc); text-shadow: 0 0 6px var(--dc); }
+    .hud-qc { color: var(--qc); text-shadow: 0 0 6px var(--qc); }
+    .hud-item.bump { animation: hud-bump 0.42s cubic-bezier(0.22, 1.35, 0.36, 1); }
+    @keyframes hud-bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.22); filter: brightness(1.45); }
+      100% { transform: scale(1); }
+    }
+
+    .base-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      text-align: center;
+      gap: 14px;
+    }
+    .base-card {
+      width: 100%;
+      padding: 22px 18px;
+      border-radius: 16px;
+      background: #0a0a0f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .base-card small { display: block; font-size: 10px; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.4); margin-bottom: 6px; }
+    .base-card p { margin: 0 0 16px; font-family: Roboto, sans-serif; font-size: 13px; color: var(--muted); }
+    .trigger-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-dc {
+      cursor: pointer;
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--dc);
+      background: rgba(234, 179, 8, 0.15);
+      color: var(--dc-bright);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .btn-dc:hover { background: rgba(234, 179, 8, 0.26); }
+    .btn-qc {
+      cursor: pointer;
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--qc);
+      background: rgba(192, 132, 252, 0.15);
+      color: var(--qc-bright);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .btn-qc:hover { background: rgba(192, 132, 252, 0.26); }
+
+    /* ==================== FULL-SCREEN BRAWL STARS-STYLE REWARD POP-UP OVERLAY ==================== */
+    .reward-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+      overflow: hidden;
+    }
+    .reward-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .reward-overlay.collecting {
+      pointer-events: none;
+    }
+
+    /* Rich themed radial stage backdrop (gold-obsidian for DC, cosmic void-purple for QC) */
+    .reward-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      transition: opacity 0.35s ease;
+    }
+    .reward-overlay.theme-dc .reward-backdrop {
+      background:
+        radial-gradient(circle at 50% 44%, rgba(234, 179, 8, 0.34) 0%, rgba(113, 63, 18, 0.22) 28%, rgba(8, 7, 5, 0.94) 64%, #030305 100%);
+    }
+    .reward-overlay.theme-qc .reward-backdrop {
+      background:
+        radial-gradient(circle at 50% 44%, rgba(192, 132, 252, 0.38) 0%, rgba(88, 28, 135, 0.28) 28%, rgba(9, 4, 16, 0.95) 64%, #030206 100%);
+    }
+    .reward-overlay.collecting .reward-backdrop { opacity: 0; }
+
+    /* Real-time Canvas: spinning Brawl Stars sunburst rays, burst particles, glowing dust, collect flight */
+    .reward-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Peak-impact flash */
+    .reward-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Top tactical source eyebrow */
+    .reward-top-tag {
+      position: absolute;
+      top: 106px;
+      left: 20px;
+      right: 20px;
+      z-index: 6;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+    .reward-overlay.revealed .reward-top-tag { opacity: 1; transform: translateY(0); }
+    .reward-overlay.collecting .reward-top-tag { opacity: 0; transform: translateY(-14px); }
+    .reward-source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .theme-dc .reward-source-pill {
+      color: var(--dc-light);
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.22);
+    }
+    .theme-qc .reward-source-pill {
+      color: var(--qc-light);
+      background: rgba(192, 132, 252, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.28);
+    }
+
+    /* Centerpiece Hero Icon + Number Stack */
+    .reward-center {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -12px;
+      transition: opacity 0.26s ease, transform 0.26s ease;
+    }
+    .reward-overlay.collecting .reward-center {
+      opacity: 0;
+      transform: scale(0.76) translateY(-40px);
+    }
+
+    /* Giant Brawl Stars Hero Icon Wrapper */
+    .hero-icon-stage {
+      position: relative;
+      width: 214px;
+      height: 214px;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transform: scale(0.14) rotate(-18deg);
+    }
+    .reward-overlay.revealed .hero-icon-stage {
+      animation: hero-pop-in 0.56s cubic-bezier(0.22, 1.38, 0.36, 1) forwards;
+    }
+    @keyframes hero-pop-in {
+      0%   { opacity: 0; transform: scale(0.14) rotate(-18deg); }
+      58%  { opacity: 1; transform: scale(1.14) rotate(4deg); }
+      82%  { opacity: 1; transform: scale(0.96) rotate(-1.5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .hero-icon-float {
+      width: 196px;
+      height: 196px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      animation: hero-float 3.1s ease-in-out infinite;
+    }
+    @keyframes hero-float {
+      0%, 100% { transform: translateY(0px) rotate(-1.2deg); }
+      50% { transform: translateY(-9px) rotate(1.2deg); }
+    }
+
+    /* Back glow halo behind the hero coin / crystal */
+    .hero-halo {
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: halo-breathe 2.4s ease-in-out infinite;
+    }
+    .theme-dc .hero-halo {
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.45) 0%, rgba(234, 179, 8, 0.14) 46%, transparent 72%);
+    }
+    .theme-qc .hero-halo {
+      background: radial-gradient(circle, rgba(192, 132, 252, 0.52) 0%, rgba(147, 51, 234, 0.18) 46%, transparent 72%);
+    }
+    @keyframes halo-breathe {
+      0%, 100% { transform: scale(0.96); opacity: 0.85; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .hero-icon-svg, .hero-icon-canvas {
+      width: 204px;
+      height: 204px;
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.72));
+    }
+    /* QC Hero: NO vertical bounce — smooth calm slow spin! */
+    .hero-icon-float.qc-spin-canvas {
+      animation: none;
+    }
+    .hero-icon-float.qc-spin-svg {
+      perspective: 750px;
+      animation: none;
+    }
+    .hero-icon-float.qc-spin-svg .hero-icon-svg {
+      animation: qc-y-spin 7.5s linear infinite;
+      transform-style: preserve-3d;
+    }
+    @keyframes qc-y-spin {
+      from { transform: rotateY(0deg); }
+      to { transform: rotateY(360deg); }
+    }
+
+    /* Animated metallic / crystalline specular sheen clipped to icon shape */
+    .sheen-band {
+      animation: glint-sweep 3.2s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes glint-sweep {
+      0%, 58% { transform: translateX(-240px) skewX(-22deg); opacity: 0; }
+      66% { opacity: 0.85; }
+      88% { transform: translateX(240px) skewX(-22deg); opacity: 0; }
+      100% { transform: translateX(240px) skewX(-22deg); opacity: 0; }
+    }
+
+    /* Subtle floating orbital ring around QC hero crystal */
+    .qc-orbit-ring {
+      transform-origin: 100px 100px;
+      animation: qc-orbit 9s linear infinite;
+    }
+    @keyframes qc-orbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Big Brawl Stars–inspired Reward Numeral + Name */
+    .reward-amount-wrap {
+      margin-top: 12px;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.5) translateY(18px);
+    }
+    .reward-overlay.revealed .reward-amount-wrap {
+      animation: amount-slam 0.48s 0.18s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+    }
+    @keyframes amount-slam {
+      0% { opacity: 0; transform: scale(0.45) translateY(20px); }
+      65% { opacity: 1; transform: scale(1.1) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .reward-number {
+      font-family: Roboto, sans-serif;
+      font-weight: 900;
+      font-size: 56px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+    }
+    .reward-number .plus { font-size: 38px; opacity: 0.9; }
+    .theme-dc .reward-number {
+      color: var(--dc-bright);
+      text-shadow:
+        0 4px 0 #422006,
+        0 8px 22px rgba(0, 0, 0, 0.85),
+        0 0 28px rgba(250, 204, 21, 0.55);
+    }
+    .theme-qc .reward-number {
+      color: var(--qc-light);
+      text-shadow:
+        0 4px 0 #3b0764,
+        0 8px 22px rgba(0, 0, 0, 0.85),
+        0 0 30px rgba(192, 132, 252, 0.65);
+    }
+
+    .reward-name {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+    .theme-dc .reward-name { color: var(--dc-light); text-shadow: 0 0 12px rgba(234, 179, 8, 0.45); }
+    .theme-qc .reward-name { color: var(--qc-bright); text-shadow: 0 0 12px rgba(192, 132, 252, 0.55); }
+
+    .reward-subline {
+      margin-top: 6px;
+      font-family: Roboto, sans-serif;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    /* Tap anywhere prompt at bottom */
+    .tap-prompt {
+      position: absolute;
+      bottom: 42px;
+      left: 20px;
+      right: 20px;
+      z-index: 6;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: rgba(255, 255, 255, 0.72);
+      opacity: 0;
+      transition: opacity 0.4s 0.55s ease;
+    }
+    .reward-overlay.revealed .tap-prompt {
+      opacity: 1;
+      animation: prompt-pulse 1.8s 0.7s ease-in-out infinite;
+    }
+    .reward-overlay.collecting .tap-prompt { opacity: 0; animation: none; transition-delay: 0s; }
+    @keyframes prompt-pulse {
+      0%, 100% { opacity: 0.48; }
+      50% { opacity: 0.95; }
+    }
+
+    /* ==================== RIGHT SIDEBAR: CONTROLS + ICON SPECIMEN SHEET ==================== */
+    .sidebar { padding-top: 4px; display: flex; flex-direction: column; gap: 16px; }
+    .sidebar h1 { margin: 0 0 4px; font-size: 19px; }
+    .sidebar-sub { margin: 0; font-family: Roboto, sans-serif; font-size: 12.5px; color: var(--muted); }
+
+    .card-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: #0a0d14;
+      border: 1px solid var(--line);
+    }
+    .card-box h3 {
+      margin: 0 0 10px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--lab-cyan);
+    }
+    .card-box label.field {
+      display: block;
+      margin: 10px 0 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-box label.field:first-of-type { margin-top: 0; }
+    select {
+      width: 100%;
+      min-height: 38px;
+      background: #0d121a;
+      color: var(--text);
+      border: 1px solid #2e3948;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .action-btn {
+      cursor: pointer;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--lab-cyan);
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--lab-cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .action-btn:hover { background: rgba(34, 211, 238, 0.24); }
+    .action-btn.quiet {
+      border-color: #2e3a4a;
+      background: transparent;
+      color: #cbd5e1;
+    }
+    .action-btn.quiet:hover { border-color: var(--lab-cyan); color: #fff; }
+    .toggles { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+    .check { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #cfd8e3; cursor: pointer; }
+    .check input { width: 15px; height: 15px; accent-color: var(--lab-cyan); }
+
+    /* Icon Scale Legibility Specimen Sheet */
+    .specimen-grid { display: grid; gap: 12px; }
+    .specimen-row {
+      padding: 10px;
+      border-radius: 10px;
+      background: #06080d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .specimen-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .specimen-head.dc-h { color: var(--dc-bright); }
+    .specimen-head.qc-h { color: var(--qc-bright); }
+    .specimen-head small { color: var(--muted); font-weight: 400; font-size: 9.5px; }
+    .specimen-sizes {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 4px 2px;
+    }
+    .size-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .size-cell span { font-size: 9px; color: var(--muted); }
+
+    .design-notes { font-family: Roboto, sans-serif; font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
+    .design-notes strong { color: #e2e8f0; }
+
+    @media (max-width: 780px) {
+      .workbench { display: flex; flex-direction: column; padding: 14px 10px 36px; gap: 20px; width: 100%; }
+      .device-area { width: 100%; max-width: 404px; margin: 0 auto; }
+      .phone { height: 780px; border-radius: 18px; }
+      .sidebar { max-width: 404px; width: 100%; margin: 0 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-icon-float, .hero-halo, .sheen-band, .qc-orbit-ring, .tap-prompt, .hero-icon-float.qc-spin-svg .hero-icon-svg { animation: none !important; }
+    }
+    .reduce-motion .hero-icon-float,
+    .reduce-motion .hero-halo,
+    .reduce-motion .sheen-band,
+    .reduce-motion .qc-orbit-ring,
+    .reduce-motion .tap-prompt,
+    .reduce-motion .hero-icon-float.qc-spin-svg .hero-icon-svg { animation: none !important; }
+  </style>
+
+  <meta name="description" content="Interactive motion samples for DarkCoin and Quantum Crystal reward celebrations in Zero Day Protocol.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/reward-popups.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DarkCoin & Quantum Crystal Reward FX — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Interactive motion samples for DarkCoin and Quantum Crystal reward celebrations in Zero Day Protocol.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/reward-popups.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body>
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+  <header class="review-header">
+    <span class="brand">ZERO-DAY PROTOCOL</span>
+    <span class="badge-proposal">APPROVED PICKS · DC B / QC A</span>
+    <div class="nav-tabs" role="tablist" aria-label="Reward pop-up samples">
+      <button class="nav-pill active-dc" id="tab-dc" type="button" role="tab" aria-selected="true">Ɖ DarkCoin Pop-Up</button>
+      <button class="nav-pill" id="tab-qc" type="button" role="tab" aria-selected="false">⟠ Quantum Crystals Pop-Up</button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="device-area" aria-label="Interactive full-screen reward pop-up preview">
+      <div class="phone" id="phone">
+        <!-- Underlying app screen -->
+        <div class="base-screen" id="base-screen">
+          <header class="app-header">
+            <small>MODULE: OPERATIVE HUB</small>
+            <h2>STATUS: ONLINE</h2>
+          </header>
+
+          <div class="hud-pill" id="hud-pill" aria-label="Operative wallet">
+            <span class="hud-item hud-proxies">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              <b>6/6</b>
+            </span>
+            <span class="hud-item hud-dc" id="hud-dc-wrap">
+              <span id="hud-dc-icon"></span>
+              <b id="hud-dc">128,400</b>
+            </span>
+            <span class="hud-item hud-qc" id="hud-qc-wrap">
+              <span id="hud-qc-icon"></span>
+              <b id="hud-qc">120</b>
+            </span>
+          </div>
+
+          <div class="base-body">
+            <div class="base-card">
+              <small>// REWARD POP-UP TRIGGER</small>
+              <p>Tap either button to launch the full-screen reward celebration pop-up, then tap anywhere on screen to collect into the wallet.</p>
+              <div class="trigger-row">
+                <button class="btn-dc" id="launch-dc" type="button">[ Ɖ DARKCOIN ]</button>
+                <button class="btn-qc" id="launch-qc" type="button">[ ⟠ QUANTUM ]</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== FULL-SCREEN BRAWL STARS-STYLE REWARD POP-UP ==================== -->
+        <div class="reward-overlay theme-dc" id="reward-overlay" role="dialog" aria-modal="true" aria-label="Reward acquired" aria-hidden="true">
+          <div class="reward-backdrop"></div>
+          <canvas class="reward-fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
+          <div class="reward-flash" id="reward-flash" aria-hidden="true"></div>
+
+          <div class="reward-top-tag">
+            <span class="reward-source-pill" id="reward-source">// MERGE EXTRACTION PAYOUT</span>
+          </div>
+
+          <div class="reward-center">
+            <div class="hero-icon-stage" id="hero-icon-stage">
+              <div class="hero-halo"></div>
+              <div class="hero-icon-float" id="hero-icon-slot"></div>
+            </div>
+
+            <div class="reward-amount-wrap" id="reward-amount-wrap">
+              <div class="reward-number" id="reward-number"><span class="plus">+</span><span id="reward-digits">0</span></div>
+              <div class="reward-name" id="reward-name">DARKCOIN</div>
+              <div class="reward-subline" id="reward-subline">Credited to encrypted wallet</div>
+            </div>
+          </div>
+
+          <div class="tap-prompt">[ TAP ANYWHERE TO COLLECT ]</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div>
+        <h1>Currency icons &amp; pop-up</h1>
+        <p class="sidebar-sub">Brawl Stars–style full-screen acquisition pop-up proposals for DarkCoin (Ɖ) and Quantum Crystals (⟠).</p>
+      </div>
+
+      <div class="card-box">
+        <h3>Pop-up controls</h3>
+        <label class="field" for="variant-select">Icon finish variation</label>
+        <select id="variant-select">
+          <option value="approved" selected>Approved · DC Molten Gold (B) + QC Live 4D ETH (A)</option>
+          <option value="a">Alt A · DC Obsidian Emblem + QC Live 4D ETH</option>
+          <option value="b">Alt B · DC Molten Gold + QC 4D Vector Paradox</option>
+        </select>
+
+        <label class="field" for="tier-select">Reward magnitude</label>
+        <select id="tier-select">
+          <option value="small">Standard (+1,050 Ɖ · +5 ⟠)</option>
+          <option value="medium" selected>Major (+49,920 Ɖ · +26 ⟠)</option>
+          <option value="jackpot">Jackpot (+178,100 Ɖ · +52 ⟠)</option>
+        </select>
+
+        <div class="action-row">
+          <button class="action-btn" id="btn-replay" type="button">↻ Replay pop-up</button>
+          <button class="action-btn quiet" id="btn-switch" type="button">Switch DC ↔ QC</button>
+        </div>
+
+        <div class="toggles">
+          <label class="check"><input id="sound-on" type="checkbox" checked> Sound</label>
+          <label class="check"><input id="motion-off" type="checkbox"> Reduce motion</label>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Icon legibility (96px → 18px HUD)</h3>
+        <div class="specimen-grid">
+          <div class="specimen-row">
+            <div class="specimen-head dc-h"><span>DARKCOIN (Ɖ)</span><small>#eab308 / #facc15</small></div>
+            <div class="specimen-sizes" id="specimen-dc"></div>
+          </div>
+          <div class="specimen-row">
+            <div class="specimen-head qc-h"><span>QUANTUM CRYSTALS (⟠)</span><small>#c084fc</small></div>
+            <div class="specimen-sizes" id="specimen-qc"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="design-notes">
+        <strong>Locked Picks (12 Dec 2026)</strong> — proposal only, not yet wired to app:<br>
+        <strong>DC Coin (Style B)</strong>: Brushed molten-gold <strong>Ɖ</strong> crest on a black-and-gold PCB circuit coin with milled edges.<br>
+        <strong>QC Crystal (Style A)</strong>: Skinny slowly-spinning 3D split-ETH crystal with a real-time <strong>4D 16-cell hyper-octahedron</strong> turning inside-out through it.
+      </p>
+    </aside>
+  </main>
+
+  <script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+  const reduced = () => $('motion-off').checked || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const soundOn = () => $('sound-on').checked;
+
+  /* ============================================================================
+   * 1. BESPOKE SVG ICON FACTORIES (DC Coin + QC Crystal, Style A & B, crisp 18px..192px)
+   * ============================================================================ */
+  let uidCounter = 0;
+
+  // DARKCOIN (Ɖ) — Black & Gold Machined Crypto Coin inspired by user's uploaded reference
+  function darkCoinSVG(size, variant = 'a', animateSheen = false) {
+    const id = `dc${++uidCounter}`;
+    const simple = size <= 30; // Keep 18-28px HUD icons ultra crisp & readable without subpixel clutter!
+    const isB = variant === 'b';
+
+    // Milled coin edge notches around the 360-degree rim
+    let notches = '';
+    if (!simple) {
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const x1 = 100 + Math.cos(a) * 90.5, y1 = 100 + Math.sin(a) * 90.5;
+        const x2 = 100 + Math.cos(a) * 95.8, y2 = 100 + Math.sin(a) * 95.8;
+        notches += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#422006" stroke-width="${i % 2 ? 1.2 : 1.7}" opacity="0.65"/>`;
+      }
+    }
+
+    // Intricate gold PCB circuit traces & solder pads radiating across the obsidian face (reference look!)
+    const circuits = simple ? '' : `
+      <g stroke="url(#${id}-gold)" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${isB ? 0.55 : 0.85}">
+        <!-- Concentric micro-bus rings -->
+        <circle cx="100" cy="100" r="70" stroke-width="1.2" stroke-dasharray="14 5 4 5"/>
+        <circle cx="100" cy="100" r="63" stroke-width="0.9" stroke-dasharray="22 7"/>
+        <circle cx="100" cy="100" r="56" stroke-width="0.8" opacity="0.65"/>
+        <!-- Radial PCB pathways (left, right, top, bottom + 45-degree bus lines) -->
+        <path d="M100 32 V48 M92 34 V44 L86 50 M108 34 V44 L114 50" stroke-width="1.8"/>
+        <path d="M100 168 V152 M92 166 V156 L86 150 M108 166 V156 L114 150" stroke-width="1.8"/>
+        <path d="M32 100 H50 M35 90 H46 L53 83 M35 110 H46 L53 117" stroke-width="1.8"/>
+        <path d="M168 100 H148 M165 90 H154 L147 83 M165 110 H154 L147 117" stroke-width="1.8"/>
+        <path d="M46 62 L58 62 L66 70 M154 62 L142 62 L134 70" stroke-width="1.4"/>
+        <path d="M46 138 L58 138 L66 130 M154 138 L142 138 L134 130" stroke-width="1.4"/>
+        <path d="M62 46 L68 56 M138 46 L132 56 M62 154 L68 144 M138 154 L132 144" stroke-width="1.3"/>
+      </g>
+      <g fill="#facc15" opacity="${isB ? 0.6 : 0.92}">
+        <circle cx="86" cy="50" r="2.2"/><circle cx="114" cy="50" r="2.2"/>
+        <circle cx="86" cy="150" r="2.2"/><circle cx="114" cy="150" r="2.2"/>
+        <circle cx="53" cy="83" r="2.2"/><circle cx="53" cy="117" r="2.2"/>
+        <circle cx="147" cy="83" r="2.2"/><circle cx="147" cy="117" r="2.2"/>
+        <circle cx="46" cy="62" r="2.1"/><circle cx="154" cy="62" r="2.1"/>
+        <circle cx="46" cy="138" r="2.1"/><circle cx="154" cy="138" r="2.1"/>
+        <rect x="137" y="96" width="8" height="8" rx="1.5" fill="none" stroke="#facc15" stroke-width="1.3"/>
+        <rect x="55" y="96" width="8" height="8" rx="1.5" fill="none" stroke="#facc15" stroke-width="1.3"/>
+      </g>
+    `;
+
+    // Curved ZDP tactical coin rim text (visible at medium/hero sizes, upright on both top and bottom!)
+    const rimText = size < 44 ? '' : `
+      <defs>
+        <path id="${id}-top-arc" d="M 20.5,100 A 79.5,79.5 0 0,1 179.5,100"/>
+        <path id="${id}-bot-arc" d="M 20.5,100 A 79.5,79.5 0 0,0 179.5,100"/>
+      </defs>
+      <text font-family="LabMono, monospace" font-size="7.2" font-weight="800" fill="#fef08a" letter-spacing="2.1" dominant-baseline="central" opacity="0.92">
+        <textPath href="#${id}-top-arc" startOffset="50%" text-anchor="middle">ZERO-DAY PROTOCOL • DARKCOIN</textPath>
+      </text>
+      <text font-family="LabMono, monospace" font-size="6.8" font-weight="700" fill="#eab308" letter-spacing="2.2" dominant-baseline="central" opacity="0.86">
+        <textPath href="#${id}-bot-arc" startOffset="50%" text-anchor="middle">DECENTRALIZED • 0xƉ • ENCRYPTED</textPath>
+      </text>
+    `;
+
+    // Unified seamless die-cast Ɖ compound path (D + crossbar fused cleanly with zero internal stroke seam!)
+    const dPath = 'M 72 54 H 106 C 133 54 150 72 150 100 C 150 128 133 146 106 146 H 72 V 108 H 52 V 92 H 72 Z ' +
+                  'M 92 72 V 92 H 105 V 108 H 92 V 128 H 105 C 120 128 129 117 129 100 C 129 83 120 72 105 72 Z';
+
+    // Custom bold geometric Ɖ emblem (D with signature left-stem horizontal crossbar!)
+    // Style A: Matte obsidian-black raised Ɖ with gleaming gold bevel (directly matching user's uploaded coin!)
+    // Style B: Brushed molten-gold raised Ɖ over obsidian circuit plate!
+    const emblemFill = isB ? `url(#${id}-gold-bright)` : `url(#${id}-obsidian)`;
+    const emblemStroke = isB ? '#422006' : `url(#${id}-gold-bright)`;
+    const emblemStrokeW = simple ? (isB ? 2.5 : 5.5) : (isB ? 2.2 : 3.6);
+
+    const sheen = animateSheen ? `
+      <g clip-path="url(#${id}-clip)">
+        <rect class="sheen-band" x="65" y="-10" width="44" height="220" fill="url(#${id}-sheen)" opacity="0"/>
+      </g>
+    ` : '';
+
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 200 200" class="${animateSheen ? 'hero-icon-svg' : ''}" aria-hidden="true">
+        <defs>
+          <linearGradient id="${id}-gold" x1="12%" y1="8%" x2="88%" y2="92%">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="28%" stop-color="#facc15"/>
+            <stop offset="56%" stop-color="#ca8a04"/>
+            <stop offset="80%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#854d0e"/>
+          </linearGradient>
+          <linearGradient id="${id}-gold-bright" x1="15%" y1="5%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="35%" stop-color="#facc15"/>
+            <stop offset="72%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#a16207"/>
+          </linearGradient>
+          <radialGradient id="${id}-face" cx="38%" cy="32%" r="70%">
+            <stop offset="0%" stop-color="#221d12"/>
+            <stop offset="55%" stop-color="#0d0b08"/>
+            <stop offset="100%" stop-color="#050507"/>
+          </radialGradient>
+          <linearGradient id="${id}-obsidian" x1="20%" y1="10%" x2="80%" y2="90%">
+            <stop offset="0%" stop-color="#262830"/>
+            <stop offset="45%" stop-color="#0e1015"/>
+            <stop offset="100%" stop-color="#050608"/>
+          </linearGradient>
+          <linearGradient id="${id}-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#fef9c3" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="${id}-clip"><circle cx="100" cy="100" r="95"/></clipPath>
+        </defs>
+
+        <!-- Outer machined metallic gold rim -->
+        <circle cx="100" cy="100" r="96" fill="url(#${id}-gold)" stroke="#fef08a" stroke-width="${simple ? 3 : 1.8}"/>
+        ${notches}
+
+        <!-- Recessed gold/dark rim channel -->
+        <circle cx="100" cy="100" r="88" fill="#181208" stroke="#713f12" stroke-width="1.8"/>
+        ${rimText}
+
+        <!-- Inner coin bevel + obsidian face -->
+        <circle cx="100" cy="100" r="${simple ? 78 : 71}" fill="url(#${id}-face)" stroke="url(#${id}-gold-bright)" stroke-width="${simple ? 5 : 3}"/>
+        ${circuits}
+
+        <!-- Subtle shadow plate under Ɖ -->
+        <path d="${dPath}" transform="translate(0, 3.2)" fill="#000000" fill-rule="evenodd" opacity="0.7"/>
+
+        <!-- Hero Seamless Die-Cast Ɖ Emblem (D + left-stem crossbar, zero seam!) -->
+        <path
+          d="${dPath}"
+          fill="${emblemFill}" fill-rule="evenodd" stroke="${emblemStroke}" stroke-width="${emblemStrokeW}" stroke-linejoin="round"
+        />
+        ${simple ? '' : `
+          <!-- Crisp gold micro-circuit detail inside bowl + subtle specular hairline on bar -->
+          <line x1="56" y1="95.5" x2="101" y2="95.5" stroke="#fef08a" stroke-width="1.1" opacity="0.62"/>
+          <path d="M 109 86 L 116 93 V 107 L 109 114" fill="none" stroke="#eab308" stroke-width="1.3" opacity="0.75"/>
+          <circle cx="116" cy="100" r="2.2" fill="#facc15"/>
+        `}
+
+        <!-- Upper-left specular rim highlight -->
+        <path d="M 38 42 A 86 86 0 0 1 132 20" fill="none" stroke="#ffffff" stroke-width="${simple ? 3 : 2.2}" stroke-linecap="round" opacity="0.45"/>
+        ${sheen}
+      </svg>
+    `;
+  }
+
+  // QUANTUM CRYSTAL (⟠) — Skinny ETH-inspired Split Octahedron with Confusing 4D Paradox Geometry (#c084fc strictly!)
+  function quantumCrystalSVG(size, variant = 'a', animateSheen = false) {
+    const id = `qc${++uidCounter}`;
+    const simple = size <= 30;
+    const isB = variant === 'b';
+
+    // Skinny ETH needle proportions: x = 67..133 (66px wide) vs y = 16..184 (168px tall)!
+    const sheen = animateSheen ? `
+      <g clip-path="url(#${id}-clip)">
+        <rect class="sheen-band" x="72" y="10" width="32" height="184" fill="url(#${id}-sheen)" opacity="0"/>
+      </g>
+    ` : '';
+
+    const hyper4D = simple ? '' : (isB ? `
+      <!-- Style B: Skinny Escher/4D Impossible Paradox Fold + Phase-Shifted Echo -->
+      <g opacity="0.45" transform="translate(7, -4) scale(0.96)">
+        <path d="M 100 16 Q 116 58 132 95 L 100 116 L 68 95 Q 84 58 100 16 Z" fill="none" stroke="#a855f7" stroke-width="1.3" stroke-dasharray="6 4"/>
+        <path d="M 69 107 L 100 128 L 131 107 Q 116 146 100 184 Q 84 146 69 107 Z" fill="none" stroke="#c084fc" stroke-width="1.2" stroke-dasharray="5 4"/>
+      </g>
+      <!-- Impossible 4D ribbon weaving behind left facet and in front of lower right tail -->
+      <path d="M 67 96 C 54 90 58 124 85 130 L 100 116 L 120 96 C 138 101 136 130 110 144" fill="none" stroke="url(#${id}-rift)" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+      <!-- Inverted hollow 4D inner anti-prism -->
+      <polygon points="100,111 84,72 116,72" fill="#0d031c" stroke="#f3e8ff" stroke-width="1.25" opacity="0.88"/>
+      <polygon points="100,111 100,72 116,72" fill="#7e22ce" opacity="0.65"/>
+      <line x1="100" y1="16" x2="84" y2="72" stroke="#e9d5ff" stroke-width="0.9" opacity="0.62"/>
+      <line x1="100" y1="16" x2="116" y2="72" stroke="#c084fc" stroke-width="0.9" opacity="0.62"/>
+    ` : `
+      <!-- Style A: Skinny Nested 4D Hyper-Octahedron Projection Struts -->
+      <g opacity="0.88">
+        <polygon points="100,11 138,95 100,122 62,95" fill="none" stroke="#c084fc" stroke-width="1.05" opacity="0.38"/>
+        <polygon points="100,46 118,94 100,108 82,94" fill="url(#${id}-core)" stroke="#f3e8ff" stroke-width="1.25"/>
+        <polygon points="100,46 100,108 118,94" fill="#7e22ce" opacity="0.58"/>
+        <g stroke="#e9d5ff" stroke-width="1.0" opacity="0.62">
+          <line x1="100" y1="16" x2="100" y2="46"/>
+          <line x1="67" y1="95" x2="82" y2="94"/>
+          <line x1="133" y1="95" x2="118" y2="94"/>
+          <line x1="82" y1="94" x2="100" y2="184" stroke-dasharray="4 3" opacity="0.48"/>
+          <line x1="118" y1="94" x2="100" y2="184" stroke-dasharray="4 3" opacity="0.48"/>
+        </g>
+        <ellipse cx="100" cy="100" rx="46" ry="11" transform="rotate(-10 100 100)" fill="none" stroke="url(#${id}-rift)" stroke-width="1.9" opacity="0.85"/>
+      </g>
+    `);
+
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 200 200" class="${animateSheen ? 'hero-icon-svg' : ''}" aria-hidden="true">
+        <defs>
+          <radialGradient id="${id}-aura" cx="50%" cy="48%" r="50%">
+            <stop offset="0%" stop-color="#c084fc" stop-opacity="0.52"/>
+            <stop offset="56%" stop-color="#6b21a8" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${id}-ul" x1="10%" y1="5%" x2="90%" y2="95%">
+            <stop offset="0%" stop-color="${isB ? '#3b0764' : '#f3e8ff'}"/>
+            <stop offset="55%" stop-color="${isB ? '#1e0638' : '#c084fc'}"/>
+            <stop offset="100%" stop-color="${isB ? '#110324' : '#9333ea'}"/>
+          </linearGradient>
+          <linearGradient id="${id}-ur" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${isB ? '#240842' : '#d8b4fe'}"/>
+            <stop offset="60%" stop-color="${isB ? '#120324' : '#9333ea'}"/>
+            <stop offset="100%" stop-color="${isB ? '#090214' : '#581c87'}"/>
+          </linearGradient>
+          <linearGradient id="${id}-core" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+            <stop offset="50%" stop-color="#c084fc" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#581c87" stop-opacity="0.9"/>
+          </linearGradient>
+          <linearGradient id="${id}-rift" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.15"/>
+            <stop offset="28%" stop-color="#e9d5ff" stop-opacity="0.95"/>
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
+            <stop offset="72%" stop-color="#e9d5ff" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.15"/>
+          </linearGradient>
+          <linearGradient id="${id}-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.82"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="${id}-clip">
+            <path d="M 100 16 Q 117 56 133 95 L 100 117 L 67 95 Q 83 56 100 16 Z M 69 107 L 100 129 L 131 107 Q 116 146 100 184 Q 84 146 69 107 Z"/>
+          </clipPath>
+        </defs>
+
+        <circle cx="100" cy="100" r="82" fill="url(#${id}-aura)"/>
+
+        <!-- UPPER SKINNY ETH PYRAMID -->
+        <path d="M 100 16 Q 83 56 67 95 L 100 84 Z" fill="url(#${id}-ul)"/>
+        <path d="M 100 16 Q 117 56 133 95 L 100 84 Z" fill="url(#${id}-ur)"/>
+        <path d="M 67 95 L 100 84 L 100 117 Z" fill="${isB ? '#3b0764' : '#a855f7'}" opacity="0.92"/>
+        <path d="M 133 95 L 100 84 L 100 117 Z" fill="${isB ? '#1a0633' : '#6b21a8'}" opacity="0.95"/>
+        <path d="M 100 16 Q 117 56 133 95 L 100 117 L 67 95 Q 83 56 100 16 Z" fill="none" stroke="#e9d5ff" stroke-width="${simple ? 4.2 : 2.2}" stroke-linejoin="round"/>
+
+        <!-- DETACHED LOWER SKINNY ETH CHEVRON TAIL -->
+        <path d="M 69 107 L 100 129 L 100 184 Q 84 146 69 107 Z" fill="${isB ? '#240842' : '#c084fc'}" opacity="0.92"/>
+        <path d="M 131 107 L 100 129 L 100 184 Q 116 146 131 107 Z" fill="${isB ? '#0d031c' : '#6b21a8'}" opacity="0.96"/>
+        <path d="M 69 107 L 100 129 L 131 107 Q 116 146 100 184 Q 84 146 69 107 Z" fill="none" stroke="#c084fc" stroke-width="${simple ? 4.2 : 2.1}" stroke-linejoin="round"/>
+
+        ${hyper4D}
+
+        <!-- Luminous Quantum Rift Seam across the floating ETH waist (⟠) -->
+        <path d="M 56 101 Q 100 130 144 101" fill="none" stroke="url(#${id}-rift)" stroke-width="${simple ? 5 : 2.6}" stroke-linecap="round"/>
+        ${simple ? '' : `
+          <polygon points="100,111 105,117 100,123 95,117" fill="#ffffff" opacity="0.96"/>
+          <circle cx="58" cy="101" r="2.0" fill="#e9d5ff"/>
+          <circle cx="142" cy="101" r="2.0" fill="#e9d5ff"/>
+        `}
+        ${sheen}
+      </svg>
+    `;
+  }
+
+  /* ============================================================================
+   * 1B. REAL-TIME SLOWLY-SPINNING SKINNY 3D+4D ETH CRYSTAL (Hero QC Style A)
+   *     - Outer skinny ETH split-octahedron rotates smoothly around its vertical Y axis!
+   *     - Lower tail has a subtle 4D phase lag so it feels subtly decoupled in time.
+   *     - Inside, a slim 4D 16-cell hyper-octahedron turns inside-out through XW/YW space!
+   *     - Zero vertical bounce — pure calm, hypnotic slow spin!
+   * ============================================================================ */
+  const Hyper4D = (() => {
+    const D = 5.4;
+    const PITCH = 0.24;
+    const LIGHT = [-0.45, 0.55, 0.7];
+    const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const L = norm3(LIGHT);
+
+    function rotY3(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
+    function rotX3(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
+    function proj3(v, scale = 48) {
+      const p = rotX3(v, PITCH);
+      const s = D / (D - p[2]);
+      return { x: p[0] * s * scale, y: -p[1] * s * scale, z: p[2], p };
+    }
+
+    // Skinny 4D Cross-Polytope (16-cell) stretched along Y to fit inside the skinny ETH crystal!
+    const V4 = [
+      [ 0.56, 0, 0, 0], [-0.56, 0, 0, 0],
+      [ 0, 1.48, 0, 0], [ 0,-1.48, 0, 0],
+      [ 0, 0, 0.56, 0], [ 0, 0,-0.56, 0],
+      [ 0, 0, 0, 0.62], [ 0, 0, 0,-0.62],
+    ];
+    const EDGES4 = [];
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) if ((i ^ 1) !== j) EDGES4.push([i, j]);
+    const FACES4 = [];
+    for (let a = 0; a < 2; a++) for (let b = 2; b < 4; b++) {
+      for (let c = 4; c < 6; c++) FACES4.push([a, b, c]);
+      for (let d = 6; d < 8; d++) FACES4.push([a, b, d]);
+    }
+    function rot4(v, i, j, ang) {
+      const c = Math.cos(ang), s = Math.sin(ang), o = v.slice();
+      o[i] = v[i] * c - v[j] * s; o[j] = v[i] * s + v[j] * c; return o;
+    }
+
+    // Build skinny ETH upper bipyramid & detached lower chevron crystal faces at angle `spin`
+    function buildShellFaces(spin) {
+      const R = 0.66; // Skinny equatorial radius (~33px half-width vs ~86px half-height!)
+      const R2 = 0.61;
+      const topApex = [0, 1.82, 0];
+      const midDip = [0, -0.34, 0];
+      const eqTop = [0, 1, 2, 3].map((k) => rotY3([R * Math.cos(k * Math.PI / 2), 0.06, R * Math.sin(k * Math.PI / 2)], spin));
+
+      // Subtle 4D temporal twist (-0.22 rad) between upper half and detached lower tail!
+      const spinBot = spin - 0.22;
+      const botCup = [0, -0.58, 0];
+      const botApex = [0, -1.84, 0];
+      const eqBot = [0, 1, 2, 3].map((k) => rotY3([R2 * Math.cos(k * Math.PI / 2), -0.22, R2 * Math.sin(k * Math.PI / 2)], spinBot));
+
+      const raw = [];
+      for (let k = 0; k < 4; k++) {
+        const a = eqTop[k], b = eqTop[(k + 1) % 4];
+        raw.push({ verts: [topApex, a, b], part: 'top' });
+        raw.push({ verts: [midDip, b, a], part: 'belly' });
+        const c = eqBot[k], d = eqBot[(k + 1) % 4];
+        raw.push({ verts: [botApex, d, c], part: 'tail' });
+        raw.push({ verts: [botCup, c, d], part: 'cup' });
+      }
+
+      return raw.map((f) => {
+        const pts = f.verts.map((v) => proj3(v, 47));
+        const p0 = pts[0].p, p1 = pts[1].p, p2 = pts[2].p;
+        const cen = [(p0[0] + p1[0] + p2[0]) / 3, (p0[1] + p1[1] + p2[1]) / 3, (p0[2] + p1[2] + p2[2]) / 3];
+        let n = norm3(cross3([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]]));
+        if (dot3(n, cen) < 0) n = [-n[0], -n[1], -n[2]];
+        const facing = dot3(n, [-cen[0], -cen[1], D - cen[2]]);
+        const lit = Math.max(0, dot3(n, L));
+        return { pts, depth: cen[2], facing, lit, part: f.part };
+      });
+    }
+
+    function paintShellFaces(ctx, faces, frontPass) {
+      for (const f of faces) {
+        if (frontPass ? f.facing <= 0 : f.facing > 0) continue;
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        ctx.lineTo(f.pts[1].x, f.pts[1].y);
+        ctx.lineTo(f.pts[2].x, f.pts[2].y);
+        ctx.closePath();
+
+        if (!frontPass) {
+          ctx.fillStyle = `rgba(59, 7, 100, ${(0.28 + f.lit * 0.16).toFixed(3)})`;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.28)';
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        } else {
+          // Translucent lit amethyst facets so the spinning 4D core inside shines straight through!
+          const l = f.lit;
+          const r = Math.round(78 + l * 168);
+          const g = Math.round(24 + l * 195);
+          const b = Math.round(135 + l * 120);
+          const alpha = f.part === 'belly' || f.part === 'cup' ? 0.56 : 0.36 + l * 0.24;
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+          ctx.fill();
+          ctx.strokeStyle = l > 0.55 ? 'rgba(243, 232, 255, 0.92)' : 'rgba(192, 132, 252, 0.78)';
+          ctx.lineWidth = l > 0.55 ? 1.85 : 1.35;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+      }
+    }
+
+    function draw(canvas, t) {
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const css = 204;
+      if (canvas.width !== css * dpr) { canvas.width = css * dpr; canvas.height = css * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, css, css);
+
+      const cx = css * 0.5, cy = css * 0.5;
+      const tt = reduced() ? 0.72 : t;
+      const spin = tt * 0.62; // Slow, calm, hypnotic spin — zero vertical bounce!
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // 1. Soft slim cosmic purple back-aura
+      const aura = ctx.createRadialGradient(0, 0, 6, 0, 0, 88);
+      aura.addColorStop(0, 'rgba(192, 132, 252, 0.48)');
+      aura.addColorStop(0.52, 'rgba(107, 33, 168, 0.16)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.ellipse(0, 0, 64, 92, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Build & sort outer skinny ETH split-octahedron faces
+      const shellFaces = buildShellFaces(spin).sort((a, b) => a.depth - b.depth);
+
+      // 2. Back translucent faces of the spinning skinny ETH shell
+      paintShellFaces(ctx, shellFaces, false);
+
+      // 3. INNER REAL-TIME 4D 16-CELL HYPER-OCTAHEDRON (turning inside-out in 4D while spinning!)
+      const proj4 = V4.map((v) => {
+        let p = rot4(v, 0, 3, tt * 0.68);      // XW 4D inside-out rotation
+        p = rot4(p, 1, 3, tt * 0.34);          // YW 4D vertical phase fold
+        p = rot4(p, 0, 2, spin * 1.15);        // XZ spin synchronized with crystal
+        p = rot4(p, 1, 2, PITCH);
+        const s4 = 2.35 / (2.35 - p[3]);
+        const x3 = p[0] * s4, y3 = p[1] * s4, z3 = p[2] * s4;
+        const s3 = D / (D - z3);
+        return { x: x3 * s3 * 46, y: -y3 * s3 * 46, z: z3, w: p[3] };
+      });
+
+      const sorted4 = FACES4.map((idx) => {
+        const A = proj4[idx[0]], B = proj4[idx[1]], C = proj4[idx[2]];
+        return { A, B, C, depth: (A.z + B.z + C.z) / 3 + (A.w + B.w + C.w) * 0.35, wAvg: (A.w + B.w + C.w) / 3 };
+      }).sort((u, v) => u.depth - v.depth);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of sorted4) {
+        const bright = Math.max(0, Math.min(1, (f.wAvg + 0.8) / 1.6));
+        ctx.beginPath();
+        ctx.moveTo(f.A.x, f.A.y); ctx.lineTo(f.B.x, f.B.y); ctx.lineTo(f.C.x, f.C.y); ctx.closePath();
+        ctx.fillStyle = bright > 0.54
+          ? `rgba(233, 213, 255, ${(0.07 + bright * 0.14).toFixed(3)})`
+          : `rgba(147, 51, 234, ${(0.06 + bright * 0.13).toFixed(3)})`;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.lineCap = 'round';
+      for (const [i, j] of EDGES4) {
+        const a = proj4[i], b = proj4[j];
+        const near = Math.max(0, Math.min(1, ((a.w + b.w) * 0.5 + 0.7) / 1.4));
+        ctx.strokeStyle = near > 0.62
+          ? `rgba(243, 232, 255, ${(0.45 + near * 0.5).toFixed(3)})`
+          : `rgba(192, 132, 252, ${(0.22 + near * 0.52).toFixed(3)})`;
+        ctx.lineWidth = 0.8 + near * 1.3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
+      // 4. Front translucent crystal faces of the spinning skinny ETH shell
+      paintShellFaces(ctx, shellFaces, true);
+
+      // 5. Sleek glowing horizontal quantum ring/rift in the split gap (⟠)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(233, 213, 255, 0.92)';
+      ctx.shadowColor = '#c084fc';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 44, 10, 0, 0.08, Math.PI - 0.08);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, 8); ctx.lineTo(5.5, 14); ctx.lineTo(0, 20); ctx.lineTo(-5.5, 14); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    return { draw };
+  })();
+
+  /* ============================================================================
+   * 2. WEB AUDIO SYNTH (Coin metallic cling vs Crystal cosmic chime)
+   * ============================================================================ */
+  const SoundFX = (() => {
+    let ctx = null;
+    function ensure() {
+      if (!soundOn()) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function tone(c, type, f0, f1, dur, peak, off = 0) {
+      const t = c.currentTime + off;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.01);
+    }
+    function playPop(currency, jackpot) {
+      const c = ensure(); if (!c) return;
+      if (currency === 'dc') {
+        // Warm golden coin impact + upbeat Brawl-style fanfare triad
+        tone(c, 'triangle', 220, 110, 0.05, 0.16, 0);
+        tone(c, 'sine', 1046.5, 1046.5, 0.24, 0.12, 0.01);
+        tone(c, 'sine', 1318.5, 1318.5, 0.28, 0.11, 0.06);
+        tone(c, 'sine', 1567.98, 1567.98, 0.36, 0.12, 0.12);
+        tone(c, 'sine', 2093.0, 2093.0, 0.42, 0.08, 0.17);
+        if (jackpot) tone(c, 'sine', 2637.0, 2637.0, 0.5, 0.07, 0.22);
+      } else {
+        // Ethereal crystalline quartz shimmer (no harsh blast)
+        tone(c, 'sine', 1174.66, 1174.66, 0.34, 0.11, 0.01);
+        tone(c, 'sine', 1760.0, 1760.0, 0.4, 0.1, 0.06);
+        tone(c, 'sine', 2349.32, 2349.32, 0.48, 0.08, 0.11);
+        tone(c, 'sine', 3520.0, 3520.0, 0.52, 0.05, 0.16);
+        if (jackpot) tone(c, 'sine', 4186.0, 4186.0, 0.58, 0.04, 0.2);
+      }
+    }
+    function playTick(currency, p) {
+      const c = ensure(); if (!c) return;
+      const base = currency === 'dc' ? 1100 + p * 650 : 1480 + p * 820;
+      tone(c, 'sine', base, base * 1.03, 0.03, 0.032);
+    }
+    function playCollect(currency) {
+      const c = ensure(); if (!c) return;
+      if (currency === 'dc') {
+        tone(c, 'sine', 880, 1760, 0.22, 0.08);
+        tone(c, 'sine', 1568, 2093, 0.26, 0.09, 0.18);
+      } else {
+        tone(c, 'sine', 1174, 2349, 0.24, 0.08);
+        tone(c, 'sine', 1760, 2637, 0.3, 0.08, 0.18);
+      }
+    }
+    return { playPop, playTick, playCollect };
+  })();
+
+  /* ============================================================================
+   * 3. REAL-TIME CANVAS FX (Brawl Stars Sunburst Rays + Coin/Shard Explosions + HUD Collect)
+   * ============================================================================ */
+  const FX = (() => {
+    let canvas, ctx, w = 402, h = 820, dpr = 1;
+    let raysAlpha = 0, raysTarget = 0, rayAngle = 0, currency = 'dc';
+    let particles = [], rings = [], embers = [], collectOrbs = [];
+
+    function init() { canvas = $('fx-canvas'); ctx = canvas.getContext('2d'); resize(); }
+    function resize() {
+      const r = $('phone').getBoundingClientRect();
+      w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+
+    function launchBurst(curr, tier) {
+      currency = curr;
+      raysTarget = tier === 'jackpot' ? 1 : (tier === 'medium' ? 0.85 : 0.65);
+      particles = []; rings = []; embers = [];
+      if (reduced()) { raysAlpha = raysTarget; return; }
+      const cx = w * 0.5, cy = h * 0.41;
+      const isDc = curr === 'dc';
+      const mainCol = isDc ? '#facc15' : '#c084fc';
+      const lightCol = isDc ? '#fef08a' : '#f3e8ff';
+
+      // Expanding crisp shockwave rings
+      rings.push({ x: cx, y: cy, r0: 24, r1: tier === 'jackpot' ? 250 : 195, life: 0, maxLife: 0.55, color: '#ffffff', width: 3.2 });
+      rings.push({ x: cx, y: cy, r0: 14, r1: tier === 'jackpot' ? 290 : 225, life: -0.05, maxLife: 0.68, color: mainCol, width: 2.2 });
+
+      // Radial explosive burst particles (gold coin glints or purple faceted diamond shards!)
+      const count = tier === 'jackpot' ? 42 : (tier === 'medium' ? 28 : 18);
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
+        const spd = 150 + Math.random() * (tier === 'jackpot' ? 290 : 210);
+        particles.push({
+          x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 30,
+          rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 9,
+          size: 3 + Math.random() * 5,
+          shape: isDc ? (i % 3 === 0 ? 'coin' : 'spark') : (i % 2 === 0 ? 'diamond' : 'spark'),
+          color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? lightCol : mainCol),
+          life: 0, maxLife: 0.52 + Math.random() * 0.45,
+        });
+      }
+      // Ambient slow-rising celebration motes
+      for (let i = 0; i < 22; i++) {
+        embers.push({
+          x: Math.random() * w, y: h * 0.2 + Math.random() * h * 0.7,
+          vy: -14 - Math.random() * 24, sway: Math.random() * 10,
+          size: 1.4 + Math.random() * 2.4,
+          color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? lightCol : mainCol),
+          alpha: 0.25 + Math.random() * 0.55,
+        });
+      }
+    }
+
+    function triggerCollect(curr, targetX, targetY) {
+      raysTarget = 0;
+      embers = [];
+      if (reduced()) return;
+      const cx = w * 0.5, cy = h * 0.41;
+      const isDc = curr === 'dc';
+      const col = isDc ? '#facc15' : '#c084fc';
+      rings.push({ x: cx, y: cy, r0: 20, r1: 160, life: 0, maxLife: 0.35, color: col, width: 2.6 });
+      for (let i = 0; i < 16; i++) {
+        collectOrbs.push({
+          x0: cx + (Math.random() - 0.5) * 60, y0: cy + (Math.random() - 0.5) * 50,
+          ctrlX: cx + (Math.random() - 0.5) * 230, ctrlY: (cy + targetY) * 0.5 + (Math.random() - 0.5) * 70,
+          x1: targetX, y1: targetY,
+          t: -i * 0.018, dur: 0.44 + Math.random() * 0.12,
+          color: col, isDc, size: 5.5 + Math.random() * 2.2,
+        });
+      }
+    }
+
+    function clear() { raysAlpha = 0; raysTarget = 0; particles = []; rings = []; embers = []; collectOrbs = []; }
+
+    function step(dt, nowSec) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      raysAlpha += (raysTarget - raysAlpha) * (1 - Math.exp(-dt * 8));
+      if (!reduced()) rayAngle += dt * 0.24;
+
+      const cx = w * 0.5, cy = h * 0.41;
+      const isDc = currency === 'dc';
+
+      // 1. Brawl Stars–style rotating geometric sunburst god-rays behind hero icon!
+      if (raysAlpha > 0.01) {
+        const rayCount = 14;
+        const maxR = Math.hypot(w, h) * 0.72;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rayAngle);
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < rayCount; i++) {
+          const a0 = (i / rayCount) * Math.PI * 2;
+          const halfSpan = (Math.PI / rayCount) * (i % 2 === 0 ? 0.56 : 0.34);
+          const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, maxR);
+          const alpha = (i % 2 === 0 ? 0.2 : 0.1) * raysAlpha;
+          grad.addColorStop(0, isDc ? `rgba(254, 240, 138, ${(alpha * 1.4).toFixed(3)})` : `rgba(243, 232, 255, ${(alpha * 1.45).toFixed(3)})`);
+          grad.addColorStop(0.38, isDc ? `rgba(234, 179, 8, ${alpha.toFixed(3)})` : `rgba(192, 132, 252, ${alpha.toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, maxR, a0 - halfSpan, a0 + halfSpan);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 2. Ambient rising embers
+      for (const e of embers) {
+        e.y += e.vy * dt;
+        if (e.y < 80) { e.y = h - 30; e.x = Math.random() * w; }
+        const sx = e.x + Math.sin(nowSec * 1.6 + e.sway) * 8;
+        ctx.save();
+        ctx.globalAlpha = e.alpha * raysAlpha;
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        if (isDc) ctx.arc(sx, e.y, e.size, 0, Math.PI * 2);
+        else { ctx.moveTo(sx, e.y - e.size * 1.4); ctx.lineTo(sx + e.size, e.y); ctx.lineTo(sx, e.y + e.size * 1.4); ctx.lineTo(sx - e.size, e.y); ctx.closePath(); }
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. Shockwave rings
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.life += dt;
+        if (r.life < 0) continue;
+        if (r.life >= r.maxLife) { rings.splice(i, 1); continue; }
+        const p = r.life / r.maxLife, rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - p, 3));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = r.color; ctx.globalAlpha = Math.pow(1 - p, 1.5) * 0.9; ctx.lineWidth = r.width * (1 - p * 0.6);
+        ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+      // 4. Radial pop burst particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.life += dt;
+        if (pt.life >= pt.maxLife) { particles.splice(i, 1); continue; }
+        const p = pt.life / pt.maxLife;
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        pt.vx *= Math.pow(0.08, dt); pt.vy = pt.vy * Math.pow(0.12, dt) + 55 * dt;
+        pt.rot += pt.vrot * dt;
+        ctx.save();
+        ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = pt.color;
+        if (pt.shape === 'diamond') {
+          ctx.beginPath(); ctx.moveTo(0, -pt.size * 1.4); ctx.lineTo(pt.size * 0.9, 0); ctx.lineTo(0, pt.size * 1.4); ctx.lineTo(-pt.size * 0.9, 0); ctx.closePath(); ctx.fill();
+        } else if (pt.shape === 'coin') {
+          ctx.beginPath(); ctx.ellipse(0, 0, pt.size, pt.size * Math.max(0.3, Math.abs(Math.cos(pt.rot * 1.5))), 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(0, 0, pt.size * 0.65, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 5. Collect orbs flying straight into the top HUD wallet!
+      for (let i = collectOrbs.length - 1; i >= 0; i--) {
+        const o = collectOrbs[i]; o.t += dt / o.dur;
+        if (o.t < 0) continue;
+        if (o.t >= 1) { collectOrbs.splice(i, 1); continue; }
+        const e = o.t * o.t * (3 - 2 * o.t), v = 1 - e;
+        const x = v * v * o.x0 + 2 * v * e * o.ctrlX + e * e * o.x1;
+        const y = v * v * o.y0 + 2 * v * e * o.ctrlY + e * e * o.y1;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = o.color; ctx.shadowColor = o.color; ctx.shadowBlur = 10;
+        const sz = o.size * (1 - o.t * 0.35);
+        ctx.beginPath();
+        if (o.isDc) ctx.arc(x, y, sz, 0, Math.PI * 2);
+        else { ctx.moveTo(x, y - sz * 1.35); ctx.lineTo(x + sz, y); ctx.lineTo(x, y + sz * 1.35); ctx.lineTo(x - sz, y); ctx.closePath(); }
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(x, y, sz * 0.36, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    return { init, resize, launchBurst, triggerCollect, clear, step };
+  })();
+
+  /* ============================================================================
+   * 4. INTERACTIVE STATE & POP-UP CONTROLLER
+   * ============================================================================ */
+  const TIERS = {
+    small:   { dc: 1050,   qc: 5,  dcSrc: '// CORE SALVAGE PAYOUT',    qcSrc: '// SALVAGE QC DROP' },
+    medium:  { dc: 49920,  qc: 26, dcSrc: '// MERGE EXTRACTION PAYOUT', qcSrc: '// MERGE EXTRACTION · QC' },
+    jackpot: { dc: 178100, qc: 52, dcSrc: '// CRITICAL PAYLOAD SECURED', qcSrc: '// CRITICAL QUANTUM JACKPOT' },
+  };
+
+  const state = {
+    currency: 'dc',
+    variant: 'approved', // 'approved' => DC Style B + QC Style A
+    tier: 'medium',
+    walletDc: 128400,
+    walletQc: 120,
+    open: false,
+    collecting: false,
+    epoch: 0,
+  };
+
+  function dcVariant() { return state.variant === 'a' ? 'a' : 'b'; }
+  function qcVariant() { return state.variant === 'b' ? 'b' : 'a'; }
+
+  function renderSpecimensAndHudIcons() {
+    const dv = dcVariant(), qv = qcVariant();
+    const sizes = [92, 48, 28, 18];
+    $('specimen-dc').innerHTML = sizes.map((s) => `<div class="size-cell">${darkCoinSVG(s, dv, false)}<span>${s}px</span></div>`).join('');
+    $('specimen-qc').innerHTML = sizes.map((s) => `<div class="size-cell">${quantumCrystalSVG(s, qv, false)}<span>${s}px</span></div>`).join('');
+    $('hud-dc-icon').innerHTML = darkCoinSVG(17, dv, false);
+    $('hud-qc-icon').innerHTML = quantumCrystalSVG(17, qv, false);
+  }
+
+  function syncNavTabs() {
+    $('tab-dc').className = `nav-pill${state.currency === 'dc' ? ' active-dc' : ''}`;
+    $('tab-dc').setAttribute('aria-selected', String(state.currency === 'dc'));
+    $('tab-qc').className = `nav-pill${state.currency === 'qc' ? ' active-qc' : ''}`;
+    $('tab-qc').setAttribute('aria-selected', String(state.currency === 'qc'));
+  }
+
+  function flashOverlay(color, peak) {
+    if (reduced()) return;
+    const el = $('reward-flash');
+    el.style.transition = 'none';
+    el.style.background = color;
+    el.style.opacity = String(peak);
+    void el.offsetWidth;
+    el.style.transition = 'opacity 300ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.opacity = '0';
+  }
+
+  function showRewardPopup(curr = state.currency) {
+    state.epoch++;
+    const ep = state.epoch;
+    state.currency = curr;
+    state.open = true;
+    state.collecting = false;
+    syncNavTabs();
+    FX.resize();
+
+    const isDc = curr === 'dc';
+    const tierData = TIERS[state.tier];
+    const amount = isDc ? tierData.dc : tierData.qc;
+
+    const overlay = $('reward-overlay');
+    overlay.className = `reward-overlay open theme-${curr}`;
+    overlay.setAttribute('aria-hidden', 'false');
+    $('reward-source').textContent = isDc ? tierData.dcSrc : tierData.qcSrc;
+    $('reward-name').textContent = isDc ? 'DARKCOIN' : 'QUANTUM CRYSTALS';
+    $('reward-subline').textContent = isDc ? 'Credited to encrypted wallet' : 'Extracted from dimensional rift';
+    const slot = $('hero-icon-slot');
+    const qv = qcVariant();
+    slot.classList.toggle('qc-spin-canvas', !isDc && qv === 'a');
+    slot.classList.toggle('qc-spin-svg', !isDc && qv === 'b');
+    if (isDc) {
+      slot.innerHTML = darkCoinSVG(192, dcVariant(), true);
+    } else if (qv === 'a') {
+      // Live slowly-spinning skinny 3D ETH shell + 4D 16-cell hyper-octahedron turning inside-out!
+      slot.innerHTML = '<canvas id="qc-4d-canvas" class="hero-icon-canvas" width="204" height="204" aria-hidden="true"></canvas>';
+      Hyper4D.draw($('qc-4d-canvas'), performance.now() / 1000);
+    } else {
+      slot.innerHTML = quantumCrystalSVG(198, 'b', true);
+    }
+    $('reward-digits').textContent = '0';
+
+    // Re-trigger entry animations cleanly
+    void overlay.offsetWidth;
+    overlay.classList.add('revealed');
+
+    FX.launchBurst(curr, state.tier);
+    flashOverlay(isDc ? '#fef9c3' : '#f3e8ff', state.tier === 'jackpot' ? 0.55 : 0.35);
+    SoundFX.playPop(curr, state.tier === 'jackpot');
+
+    if (!reduced() && state.tier !== 'small') {
+      $('phone').classList.remove('shake');
+      void $('phone').offsetWidth;
+      $('phone').classList.add('shake');
+    }
+
+    // Crisp Brawl-style fast count-up for the big number!
+    const start = performance.now();
+    const dur = reduced() ? 0 : 580;
+    let lastTick = 0;
+    function tick(now) {
+      if (ep !== state.epoch) return;
+      const t = dur ? Math.min(1, (now - start) / dur) : 1;
+      const e = 1 - Math.pow(1 - t, 3);
+      $('reward-digits').textContent = fmt(Math.round(amount * e));
+      if (now - lastTick > 65 && t < 0.94) { lastTick = now; SoundFX.playTick(curr, t); }
+      if (t < 1) requestAnimationFrame(tick);
+      else $('reward-digits').textContent = fmt(amount);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function collectPopup() {
+    if (!state.open || state.collecting) return;
+    state.collecting = true;
+    const ep = state.epoch;
+    const isDc = state.currency === 'dc';
+    const amount = isDc ? TIERS[state.tier].dc : TIERS[state.tier].qc;
+
+    const overlay = $('reward-overlay');
+    overlay.classList.add('collecting');
+
+    const pr = $('phone').getBoundingClientRect();
+    const targetEl = $(isDc ? 'hud-dc-wrap' : 'hud-qc-wrap');
+    const tr = targetEl.getBoundingClientRect();
+    FX.triggerCollect(state.currency, tr.left - pr.left + tr.width * 0.5, tr.top - pr.top + tr.height * 0.5);
+    SoundFX.playCollect(state.currency);
+
+    setTimeout(() => {
+      if (ep !== state.epoch) return;
+      if (isDc) {
+        state.walletDc += amount;
+        $('hud-dc').textContent = fmt(state.walletDc);
+        $('hud-dc-wrap').classList.remove('bump'); void $('hud-dc-wrap').offsetWidth; $('hud-dc-wrap').classList.add('bump');
+      } else {
+        state.walletQc += amount;
+        $('hud-qc').textContent = fmt(state.walletQc);
+        $('hud-qc-wrap').classList.remove('bump'); void $('hud-qc-wrap').offsetWidth; $('hud-qc-wrap').classList.add('bump');
+      }
+    }, reduced() ? 0 : 420);
+
+    setTimeout(() => {
+      if (ep !== state.epoch) return;
+      state.open = false;
+      state.collecting = false;
+      overlay.className = `reward-overlay theme-${state.currency}`;
+      overlay.setAttribute('aria-hidden', 'true');
+      FX.clear();
+    }, reduced() ? 20 : 620);
+  }
+
+  /* Wiring & Loop */
+  FX.init();
+  renderSpecimensAndHudIcons();
+
+  $('tab-dc').onclick = () => showRewardPopup('dc');
+  $('tab-qc').onclick = () => showRewardPopup('qc');
+  $('launch-dc').onclick = () => showRewardPopup('dc');
+  $('launch-qc').onclick = () => showRewardPopup('qc');
+  $('reward-overlay').onclick = collectPopup;
+  $('btn-replay').onclick = () => showRewardPopup(state.currency);
+  $('btn-switch').onclick = () => showRewardPopup(state.currency === 'dc' ? 'qc' : 'dc');
+
+  $('variant-select').onchange = () => {
+    state.variant = $('variant-select').value;
+    renderSpecimensAndHudIcons();
+    showRewardPopup(state.currency);
+  };
+  $('tier-select').onchange = () => {
+    state.tier = $('tier-select').value;
+    showRewardPopup(state.currency);
+  };
+  $('motion-off').checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('motion-off').onchange = () => document.body.classList.toggle('reduce-motion', $('motion-off').checked);
+  window.addEventListener('resize', () => FX.resize());
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    const tSec = now / 1000;
+    FX.step(dt, tSec);
+    const qcCanvas = $('qc-4d-canvas');
+    if (qcCanvas && state.open && state.currency === 'qc' && qcVariant() === 'a') {
+      Hyper4D.draw(qcCanvas, tSec);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // Boot with approved picks active (DC Style B + QC Style A)
+  showRewardPopup('dc');
+  </script>
+</body>
+</html>

@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Core Matrix & Economy Terminal — Zero Day Protocol R&D Lab</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron & Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            cyber: ['Orbitron', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              bg: '#070a12',
+              card: '#0f1524',
+              cardBorder: '#1c263d',
+              neonCyan: '#00f0ff',
+              neonAmber: '#ffaa00',
+              neonPurple: '#b55fe6',
+              neonEmerald: '#00f59b',
+              neonRose: '#ff0055',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom High-Tech Cyberpunk & CRT Styling */
+    body {
+      background-color: #060911;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(181, 95, 230, 0.06) 0%, transparent 50%),
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: #e2e8f0;
+    }
+
+    /* Glow utility filters */
+    .glow-cyan {
+      box-shadow: 0 0 20px -3px rgba(0, 240, 255, 0.4);
+    }
+    .glow-amber {
+      box-shadow: 0 0 20px -3px rgba(255, 170, 0, 0.4);
+    }
+    .glow-purple {
+      box-shadow: 0 0 20px -3px rgba(181, 95, 230, 0.4);
+    }
+    .glow-pure {
+      box-shadow: 0 0 25px 2px rgba(255, 215, 0, 0.35), inset 0 0 15px rgba(0, 240, 255, 0.2);
+    }
+    .text-glow-cyan {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    }
+    .text-glow-gold {
+      text-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+    }
+
+    /* Hologram Pulse Animation */
+    @keyframes corePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; }
+      50% { transform: scale(1.04) rotate(180deg); opacity: 1; }
+    }
+    @keyframes coreSpinReverse {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes surgeGlowAnim {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.6)); }
+      50% { filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.9)); }
+    }
+
+    .animate-spin-slow {
+      animation: corePulse 14s ease-in-out infinite;
+    }
+    .animate-spin-reverse-slow {
+      animation: coreSpinReverse 20s linear infinite;
+    }
+    .animate-surge-glow {
+      animation: surgeGlowAnim 2s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080d19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+
+  <meta name="description" content="Explore the Data Core synthesis matrix and architecture design prototype for Zero Day Protocol.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mtxgames.lk/lab/data-core-matrix.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Data Core Matrix & Economy Terminal — Zero Day Protocol R&D Lab">
+  <meta property="og:description" content="Explore the Data Core synthesis matrix and architecture design prototype for Zero Day Protocol.">
+  <meta property="og:url" content="https://mtxgames.lk/lab/data-core-matrix.html">
+  <meta property="og:image" content="https://mtxgames.lk/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  
+<style id="mtx-lab-bar-style">
+  #mtx-lab-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 2147483640;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(5, 5, 8, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    box-sizing: border-box;
+  }
+  #mtx-lab-bar a {
+    color: #00f3ff;
+    text-decoration: none;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #mtx-lab-bar a:hover { text-decoration: underline; }
+  #mtx-lab-bar .mtx-lab-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  #mtx-lab-bar .mtx-lab-tag {
+    color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #mtx-lab-bar .mtx-lab-play {
+    background: #00f3ff;
+    color: #050508 !important;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-weight: 800;
+    text-decoration: none !important;
+  }
+  #mtx-lab-bar .mtx-lab-play:hover { background: #5cf8ff; }
+  body { padding-top: 44px !important; }
+  @media (max-width: 560px) { #mtx-lab-bar .mtx-lab-tag { display: none; } }
+</style>
+
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
+
+<div id="mtx-lab-bar" role="banner" aria-label="MTX Games R&D Lab navigation">
+  <div class="mtx-lab-left">
+    <a href="../lab.html">&larr; R&amp;D Lab</a>
+    <span class="mtx-lab-tag">Zero Day Protocol // Interactive Prototype</span>
+  </div>
+  <a class="mtx-lab-play" href="https://play.google.com/store/apps/details?id=com.mtxgames.zerodayprotocol" target="_blank" rel="noopener">Get on Google Play</a>
+</div>
+  <!-- Top Navigation & System Status Bar -->
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-40 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-cyber font-bold tracking-wider text-base md:text-lg text-white flex items-center gap-2">
+          <span>DATA CORE MATRIX</span>
+          <span class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-700/60">v2.4 BALANCER</span>
+        </h1>
+        <p class="text-xs text-slate-400 font-mono tracking-tight hidden sm:block">Probability Engine & Quantum Reward Decryption Terminal</p>
+      </div>
+    </div>
+
+    <!-- Live Status Indicators & Audio Toggle -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-full text-xs font-mono">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+        <span class="text-slate-300">RNG SEED: ACTIVE</span>
+      </div>
+
+      <button id="audioToggleBtn" class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-300 hover:text-cyan-400 px-3 py-1.5 rounded-full text-xs font-mono transition-all">
+        <svg id="soundIconOn" class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <span id="soundText">SFX ON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Dashboard Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+    <!-- Top Configuration Bar (Core Type, Purity Switch, Size Selector) -->
+    <section class="bg-cyber-card/90 border border-cyber-cardBorder rounded-2xl p-5 md:p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
+      <!-- Cyber corner bracket decorations -->
+      <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-cyan-500/60 pointer-events-none"></div>
+      <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-cyan-500/60 pointer-events-none"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- 1. Core Architecture Type -->
+        <div class="lg:col-span-5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono tracking-widest text-slate-400 uppercase font-semibold">1. ARCHITECTURE TYPE</span>
+            <span id="typeBadgeDesc" class="text-xs font-mono text-cyan-400">2-Way Merge (Omega)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <!-- Omega O -->
+            <button type="button" data-core-type="O" class="type-btn group relative p-3 rounded-xl border border-cyan-500/40 bg-cyan-950/20 text-center transition-all hover:border-cyan-400 active:scale-95 glow-cyan">
+              <div class="text-2xl font-cyber font-extrabold text-cyan-400 group-hover:scale-110 transition-transform">O</div>
+              <div class="text-xs font-semibold text-white mt-1">Omega</div>
+              <div class="text-[10px] font-mono text-slate-400">2-Merge • 1050 DC</div>
+            </button>
+            <!-- Delta Δ -->
+            <button type="button" data-core-type="DELTA" class="type-btn group relative p-3 rounded-xl border border-slate-800 bg-slate-900/60 text-center transition-all hover:border-amber-400/60 active:scale-95">
+              <div class="text-2xl font-cyber font-extrabold text-amber-400 group-hover:scale-110 transition-transform">Δ</div>
+              <div class="text-xs font-semibold text-white mt-1">Delta</div>
+              <div class="text-[10px] font-mono text-slate-400">3-Merge • 1100 DC</div>
+            </button>
+            <!-- Phi ▢ -->
+            <button type="button" data-core-type="PHI" class="type-btn group relative p-3 rounded-xl border border-slate-800 bg-slate-900/60 text-center transition-all hover:border-purple-400/60 active:scale-95">
+              <div class="text-2xl font-cyber font-extrabold text-purple-400 group-hover:scale-110 transition-transform">▢</div>
+              <div class="text-xs font-semibold text-white mt-1">Phi</div>
+              <div class="text-[10px] font-mono text-slate-400">4-Merge • 1150 DC</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Core Purity Toggle -->
+        <div class="lg:col-span-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono tracking-widest text-slate-400 uppercase font-semibold">2. PURITY GRADE</span>
+            <span id="purityStatusText" class="text-xs font-mono text-slate-400">Standard Alloy</span>
+          </div>
+          <div class="bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 flex items-center">
+            <button id="purityStandardBtn" class="flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all bg-slate-800 text-cyan-300 shadow">
+              STANDARD
+            </button>
+            <button id="purityPureBtn" class="flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all text-slate-400 hover:text-amber-300 flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+              </svg>
+              <span>PURE (SURGE)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Surge Info Banner -->
+        <div class="lg:col-span-4 bg-gradient-to-r from-slate-900 to-slate-950 p-3.5 rounded-xl border border-slate-800/80 text-xs">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 font-mono text-[10px] font-bold rounded border border-amber-500/40">40% SURGE ACTIVE</span>
+            <span class="text-slate-300 font-semibold text-[11px]">Pure Mechanics</span>
+          </div>
+          <p class="text-slate-400 text-[11px] leading-relaxed">
+            Pure cores possess a guaranteed <span class="text-cyan-300 font-semibold">+1% drop chance</span> and a fixed <span class="text-amber-400 font-semibold">40% chance (2 in 5)</span> to unleash <span class="text-emerald-400 font-bold">+20% Quantum Crystals</span>!
+          </p>
+        </div>
+      </div>
+
+      <!-- Capacity Size Selection Ribbon -->
+      <div class="mt-6 pt-5 border-t border-slate-800/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono tracking-widest text-slate-400 uppercase font-semibold">3. CORE DATA CAPACITY</span>
+            <span class="text-xs font-mono text-cyan-400 font-semibold" id="sizeBadgeUnit">1 TB (1024 GB)</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400" id="rawUnitsCount">Merged from 4,096 base 256MB cores</span>
+        </div>
+
+        <!-- Scrollable/Grid Size Chips -->
+        <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-1.5" id="sizePillContainer">
+          <!-- Populated by JS for clean data binding -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Two Column Layout: Main Telemetry Metrics & Decryption Simulator -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT: Live Rewards Telemetry & Drop Efficiency Card (7 Cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Primary Yield Dashboard -->
+        <div class="bg-cyber-card border border-cyber-cardBorder rounded-2xl p-6 shadow-xl relative overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-cyber font-bold tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              DECRYPTION REWARD YIELD
+            </h2>
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700" id="currentConfigPill">
+              Standard O-Core • 1024 GB
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Guaranteed Dark Coins -->
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 relative group overflow-hidden">
+              <div class="absolute -right-3 -bottom-3 text-slate-800/20 font-cyber font-extrabold text-6xl pointer-events-none select-none">DC</div>
+              <div class="text-[11px] font-mono tracking-wide text-amber-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+                </svg>
+                GUARANTEED DARK COINS (DC)
+              </div>
+              <div class="mt-2 text-2xl sm:text-3xl font-cyber font-black text-amber-300 tracking-tight" id="dcRewardDisplay">
+                4,300,800
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 mt-1 flex justify-between">
+                <span>Rate per 256MB:</span>
+                <span class="text-amber-400/90 font-semibold" id="dcRatePerUnit">1,050 DC</span>
+              </div>
+            </div>
+
+            <!-- Quantum Crystal Drop Probability -->
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 relative group overflow-hidden">
+              <div class="absolute -right-3 -bottom-3 text-slate-800/20 font-cyber font-extrabold text-6xl pointer-events-none select-none">%</div>
+              <div class="text-[11px] font-mono tracking-wide text-cyan-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                </svg>
+                QC DROP CHANCE
+              </div>
+              <div class="mt-2 text-2xl sm:text-3xl font-cyber font-black text-cyan-300 tracking-tight flex items-baseline gap-2">
+                <span id="qcChanceDisplay">95%</span>
+                <span class="text-xs font-mono font-normal text-slate-400" id="purityBonusTag">+0% standard</span>
+              </div>
+              
+              <!-- Progress Meter Bar -->
+              <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-2.5">
+                <div id="chanceProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500 rounded-full" style="width: 95%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QC Yield Details & Surge Multiplier Matrix -->
+          <div class="mt-4 p-4 rounded-xl bg-gradient-to-br from-slate-900/95 to-slate-950/80 border border-slate-800/90 space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-400">QUANTUM CRYSTAL (QC) FORMULA OUTPUT:</span>
+              <span class="text-cyan-400 font-bold" id="qcFormulaStr">FLOOR((1024-1)/12) + 1</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
+                <span class="text-[10px] font-mono text-slate-400 uppercase block">Base QC</span>
+                <span class="text-xl font-cyber font-bold text-white" id="baseQcDisplay">86</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-950/70 border border-amber-900/40 relative overflow-hidden" id="surgeContainerBox">
+                <div class="text-[10px] font-mono text-amber-400 uppercase font-semibold flex items-center justify-center gap-1">
+                  <span>Surge (+20%)</span>
+                </div>
+                <span class="text-xl font-cyber font-bold text-amber-300" id="surgeQcDisplay">103</span>
+                <div class="text-[9px] font-mono text-amber-500/80">40% Pure Chance</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-950/70 border border-emerald-900/40">
+                <span class="text-[10px] font-mono text-emerald-400 uppercase block">Expected Value (EV)</span>
+                <span class="text-xl font-cyber font-bold text-emerald-300" id="expectedValueDisplay">81.7</span>
+                <div class="text-[9px] font-mono text-emerald-500/80">Avg QC / Open</div>
+              </div>
+            </div>
+
+            <!-- Merge Efficiency & Economy Health Insight -->
+            <div class="pt-2 border-t border-slate-800/60 flex flex-wrap items-center justify-between text-xs font-mono gap-2 text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-500">256MB Core Conversion:</span>
+                <span class="text-cyan-300 font-semibold" id="evPerUnitDisplay">0.020 QC / base unit</span>
+              </div>
+              <div class="flex items-center gap-1.5" id="mergeStatusPill">
+                <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/50 text-[10px]">Optimal Endgame Yield</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formula Inspector & Quick Reference Details -->
+        <div class="bg-cyber-card/70 border border-cyber-cardBorder rounded-2xl p-5 text-xs font-mono space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+              </svg>
+              ACTIVE FORMULA BLUEPRINT
+            </span>
+            <span class="text-slate-500 text-[11px]">B2 = Capacity in GB</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+            <div class="p-2.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400 font-semibold">Dark Coins (DC):</div>
+              <div class="text-amber-300 mt-1 font-mono text-[10px]" id="formulaDcCode">=FLOOR(((B2*1024)/256)*1050)</div>
+            </div>
+            <div class="p-2.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400 font-semibold">Drop Rate (%):</div>
+              <div class="text-cyan-300 mt-1 font-mono text-[10px]" id="formulaRateCode">=10 + FLOOR((FLOOR((B2-1)/4)-...)/2)</div>
+            </div>
+            <div class="p-2.5 rounded bg-slate-900/80 border border-slate-800">
+              <div class="text-slate-400 font-semibold">Base QC:</div>
+              <div class="text-purple-300 mt-1 font-mono text-[10px]" id="formulaQcCode">=FLOOR((B2-1)/12)+1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Interactive Core Visualizer & Decryption Simulator (5 Cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="bg-cyber-card border border-cyber-cardBorder rounded-2xl p-6 shadow-xl flex flex-col justify-between h-full relative overflow-hidden">
+          
+          <!-- Section Title -->
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-cyber font-bold tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              QUANTUM DECRYPTION LAB
+            </h2>
+            <span class="text-[10px] font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded">RNG v4.2</span>
+          </div>
+
+          <!-- Holographic 3D Simulation Reactor Core -->
+          <div class="relative py-8 flex items-center justify-center min-h-[220px]">
+            <!-- Ambient Backdrop Glow -->
+            <div id="coreReactorBackdrop" class="absolute w-44 h-44 rounded-full bg-cyan-500/10 blur-2xl transition-all duration-700"></div>
+
+            <!-- Rotating Cyber Ring -->
+            <div class="absolute w-48 h-48 border border-dashed border-cyan-500/30 rounded-full animate-spin-reverse-slow pointer-events-none"></div>
+            <div class="absolute w-40 h-40 border border-dotted border-purple-500/30 rounded-full animate-spin-slow pointer-events-none"></div>
+
+            <!-- Central Holographic Core Glyph -->
+            <div id="hologramCoreVisual" class="relative z-10 w-28 h-28 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 border-2 border-cyan-400/80 flex flex-col items-center justify-center transition-all duration-500 glow-cyan cursor-pointer select-none group">
+              <!-- Pure Core Crown Indicator -->
+              <div id="pureCoreCrown" class="absolute -top-3.5 hidden px-2 py-0.5 bg-gradient-to-r from-amber-500 to-yellow-300 text-black text-[9px] font-cyber font-extrabold rounded-full shadow-lg shadow-amber-500/50">
+                ★ PURE
+              </div>
+
+              <div id="coreVisualGlyph" class="text-4xl font-cyber font-black text-cyan-300 group-hover:scale-110 transition-transform">
+                O
+              </div>
+              <div id="coreVisualSizeLabel" class="text-[10px] font-mono text-cyan-400 font-semibold tracking-wider mt-1">
+                1024 GB
+              </div>
+              <div id="coreVisualUnitsLabel" class="text-[9px] font-mono text-slate-400">
+                4096 Units
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulator Command Controls -->
+          <div class="space-y-3 mt-4">
+            <!-- Single Pull Button -->
+            <button id="singleDecryptBtn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-black font-cyber font-black text-sm tracking-wider uppercase transition-all transform active:scale-98 shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <span>DECRYPT 1 DATA CORE</span>
+            </button>
+
+            <!-- Batch Simulation Controls -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="batch100Btn" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500/60 text-slate-200 font-mono text-xs font-semibold tracking-wider transition-all flex items-center justify-center gap-1.5">
+                <span>SIMULATE 100x</span>
+              </button>
+              <button id="batch1000Btn" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-purple-500/60 text-slate-200 font-mono text-xs font-semibold tracking-wider transition-all flex items-center justify-center gap-1.5">
+                <span>SIMULATE 1,000x</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Decryption Terminal Real-Time Output Console -->
+          <div class="mt-4 bg-slate-950/90 rounded-xl border border-slate-800 p-3 font-mono text-xs space-y-2 h-44 overflow-y-auto" id="decryptionTerminal">
+            <div class="text-slate-500 text-[11px] border-b border-slate-800/80 pb-1.5 flex justify-between items-center">
+              <span>TERMINAL TELEMETRY LOG</span>
+              <button id="clearTerminalBtn" class="text-[10px] text-slate-400 hover:text-cyan-400">CLEAR</button>
+            </div>
+            <div id="terminalLogList" class="space-y-1.5">
+              <div class="text-slate-400">System initialized. Core loaded and primed for decryption.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Simulation Monte Carlo Report Drawer (Hidden by default, shown upon batch run) -->
+    <section id="monteCarloReport" class="hidden bg-cyber-card border border-cyber-cardBorder rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-cyber font-black">
+            Σ
+          </div>
+          <div>
+            <h3 class="font-cyber font-bold text-sm text-white">MONTE CARLO EMPIRICAL REPORT</h3>
+            <p class="text-[11px] font-mono text-slate-400" id="monteCarloMeta">Simulated 1,000 opens for Pure Phi (▢) 1024 GB</p>
+          </div>
+        </div>
+        <button id="closeMonteCarloBtn" class="text-slate-400 hover:text-white font-mono text-xs px-2 py-1 bg-slate-900 border border-slate-800 rounded">
+          ✕ CLOSE
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-slate-400">TOTAL OPENS</div>
+          <div class="text-lg font-cyber font-bold text-white mt-1" id="mcTotalRuns">1,000</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-amber-400">TOTAL DC HARVESTED</div>
+          <div class="text-lg font-cyber font-bold text-amber-300 mt-1" id="mcTotalDc">4.71B</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-cyan-400">QC SUCCESS RATE</div>
+          <div class="text-lg font-cyber font-bold text-cyan-300 mt-1" id="mcWinRate">100%</div>
+          <div class="text-[9px] font-mono text-slate-400" id="mcExpectedVsActualRate">Expected: 100%</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-amber-400">SURGE TRIGGERS</div>
+          <div class="text-lg font-cyber font-bold text-amber-300 mt-1" id="mcSurgeCount">398 / 1,000</div>
+          <div class="text-[9px] font-mono text-slate-400" id="mcSurgeRate">39.8% (Exp: 40%)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-purple-400">TOTAL QC WON</div>
+          <div class="text-lg font-cyber font-bold text-purple-300 mt-1" id="mcTotalQc">107,960</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center">
+          <div class="text-[10px] font-mono text-emerald-400">AVG QC / CORE</div>
+          <div class="text-lg font-cyber font-bold text-emerald-300 mt-1" id="mcAvgQc">107.96</div>
+          <div class="text-[9px] font-mono text-slate-400" id="mcEvDiff">Diff: +0.02%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full Reference Progression Matrix (Collapsible Table) -->
+    <section class="bg-cyber-card border border-cyber-cardBorder rounded-2xl p-6 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-base font-cyber font-bold tracking-wider text-slate-200 flex items-center gap-2">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            MASTER PROGRESSION & BALANCE MATRIX
+          </h2>
+          <p class="text-xs font-mono text-slate-400 mt-0.5">Comprehensive view of all sizes across Omega, Delta, and Phi architectures</p>
+        </div>
+
+        <!-- Filter tabs for Table -->
+        <div class="flex items-center gap-2">
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-1 flex text-xs font-mono">
+            <button class="table-filter-btn px-2.5 py-1 rounded bg-slate-800 text-cyan-400 font-bold" data-filter="ALL">ALL ARCHITECTURES</button>
+            <button class="table-filter-btn px-2.5 py-1 rounded text-slate-400 hover:text-white" data-filter="O">OMEGA (O)</button>
+            <button class="table-filter-btn px-2.5 py-1 rounded text-slate-400 hover:text-white" data-filter="DELTA">DELTA (Δ)</button>
+            <button class="table-filter-btn px-2.5 py-1 rounded text-slate-400 hover:text-white" data-filter="PHI">PHI (▢)</button>
+          </div>
+          <button id="copyTableMarkdownBtn" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-cyan-400 px-3 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span>COPY MD</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Matrix Table Container -->
+      <div class="overflow-x-auto rounded-xl border border-slate-800/80">
+        <table class="w-full text-left text-xs font-mono border-collapse" id="progressionMatrixTable">
+          <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+            <tr>
+              <th class="p-3 font-semibold">Core Size</th>
+              <th class="p-3 font-semibold">Base Cores</th>
+              <th class="p-3 font-semibold">Arch Type</th>
+              <th class="p-3 font-semibold text-right">Dark Coins (DC)</th>
+              <th class="p-3 font-semibold text-center">Std Drop %</th>
+              <th class="p-3 font-semibold text-center text-amber-300">Pure Drop %</th>
+              <th class="p-3 font-semibold text-center">Std QC</th>
+              <th class="p-3 font-semibold text-center text-cyan-300">Pure Base QC</th>
+              <th class="p-3 font-semibold text-center text-amber-300">Surge (+20%)</th>
+              <th class="p-3 font-semibold text-right text-emerald-400">Pure EV (QC)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 bg-slate-900/40" id="matrixTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notification Toast Container -->
+  <div id="toastNotification" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border border-cyan-500/80 rounded-xl px-4 py-3 shadow-2xl flex items-center gap-3">
+    <div id="toastIcon" class="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-xs">✓</div>
+    <div id="toastMessage" class="text-xs font-mono text-slate-200">Table markdown copied to clipboard!</div>
+  </div>
+
+  <script>
+    // Core data sizing specifications
+    const SIZES = [
+      { id: '256mb', label: '256 MB', gb: 0.25, rawUnits: 1 },
+      { id: '1gb',   label: '1 GB',   gb: 1,    rawUnits: 4 },
+      { id: '4gb',   label: '4 GB',   gb: 4,    rawUnits: 16 },
+      { id: '8gb',   label: '8 GB',   gb: 8,    rawUnits: 32 },
+      { id: '16gb',  label: '16 GB',  gb: 16,   rawUnits: 64 },
+      { id: '32gb',  label: '32 GB',  gb: 32,   rawUnits: 128 },
+      { id: '64gb',  label: '64 GB',  gb: 64,   rawUnits: 256 },
+      { id: '128gb', label: '128 GB', gb: 128,  rawUnits: 512 },
+      { id: '256gb', label: '256 GB', gb: 256,  rawUnits: 1024 },
+      { id: '512gb', label: '512 GB', gb: 512,  rawUnits: 2048 },
+      { id: '1024gb',label: '1 TB',   gb: 1024, rawUnits: 4096 }
+    ];
+
+    // Core Type Parameters & Scaling Rules
+    const CORE_TYPES = {
+      O: {
+        name: 'Omega',
+        symbol: 'O',
+        mergeFactor: 2,
+        dcMultiplier: 1050,
+        baseChanceOffset: 10,
+        baseQcOffset: 1,
+        themeColor: 'cyan',
+        borderClass: 'border-cyan-400',
+        textClass: 'text-cyan-400',
+        glowClass: 'glow-cyan'
+      },
+      DELTA: {
+        name: 'Delta',
+        symbol: 'Δ',
+        mergeFactor: 3,
+        dcMultiplier: 1100,
+        baseChanceOffset: 12,
+        baseQcOffset: 2,
+        themeColor: 'amber',
+        borderClass: 'border-amber-400',
+        textClass: 'text-amber-400',
+        glowClass: 'glow-amber'
+      },
+      PHI: {
+        name: 'Phi',
+        symbol: '▢',
+        mergeFactor: 4,
+        dcMultiplier: 1150,
+        baseChanceOffset: 14,
+        baseQcOffset: 3,
+        themeColor: 'purple',
+        borderClass: 'border-purple-400',
+        textClass: 'text-purple-400',
+        glowClass: 'glow-purple'
+      }
+    };
+
+    // Current State
+    let currentTypeKey = 'O';
+    let isPure = false;
+    let currentSizeIndex = 10; // Default to 1 TB (index 10)
+    let isSoundMuted = false;
+    let currentTableFilter = 'ALL';
+
+    // Web Audio Synthesizer (No external sound files required)
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSynthSound(type) {
+      if (isSoundMuted) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, now);
+          osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.linearRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'unlock') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'success') {
+          // Dual high chime
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+            gain.gain.setValueAtTime(0.15, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.35);
+          });
+        } else if (type === 'surge') {
+          // Surge chord fanfare + sub impact
+          [392, 587.33, 783.99, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+            gain.gain.setValueAtTime(0.2, now + idx * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.6);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + idx * 0.04 + 0.6);
+          });
+        } else if (type === 'fail') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.2);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.linearRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {
+        console.warn('Audio synthesis issue:', e);
+      }
+    }
+
+    // Core Mathematical Formulas from specification:
+    // DC Formula: FLOOR(((Size_GB * 1024) / 256) * DC_MULTIPLIER)
+    function calculateDC(sizeGB, typeKey) {
+      const type = CORE_TYPES[typeKey];
+      const units = (sizeGB * 1024) / 256;
+      return Math.floor(units * type.dcMultiplier);
+    }
+
+    // Drop Rate Formula:
+    // = BASE_OFFSET + FLOOR((FLOOR((B2-1)/4) - FLOOR((B2-1)/12) + 1) / 2)
+    // Pure cores add +1% to this rate across all tiers!
+    function calculateDropChance(sizeGB, typeKey, pureStatus) {
+      const type = CORE_TYPES[typeKey];
+      let baseOffset = type.baseChanceOffset;
+      if (pureStatus) {
+        baseOffset += 1;
+      }
+
+      if (sizeGB <= 0.25) {
+        return baseOffset;
+      }
+
+      const b2 = sizeGB;
+      const term1 = Math.floor((b2 - 1) / 4);
+      const term2 = Math.floor((b2 - 1) / 12);
+      const bonus = Math.floor((term1 - term2 + 1) / 2);
+      const totalChance = baseOffset + bonus;
+      return Math.min(100, Math.max(0, totalChance));
+    }
+
+    // Base QC Amount Formula:
+    // Standard: = FLOOR((B2-1)/12) + OFFSET
+    // Pure: Pure Phi at 1024GB is calibrated to 100 QC base.
+    // Standard Phi at 1024GB is (1023/12)+3 = 88. Multiplier = 100 / 88.
+    function calculateBaseQC(sizeGB, typeKey, pureStatus) {
+      const type = CORE_TYPES[typeKey];
+      if (sizeGB <= 0.25) {
+        return pureStatus ? 1 : 0;
+      }
+      const b2 = sizeGB;
+      const stdQc = Math.floor((b2 - 1) / 12) + type.baseQcOffset;
+      if (!pureStatus) {
+        return stdQc;
+      }
+      // Pure scaling (scaled so Pure Phi 1024GB = 100 minimum)
+      const pureQc = Math.round(stdQc * (100 / 88));
+      return Math.max(1, pureQc);
+    }
+
+    // Surge QC calculation:
+    // Pure cores have 40% chance for +20% more QC!
+    function calculateSurgeQC(baseQc) {
+      return Math.round(baseQc * 1.20);
+    }
+
+    // Expected Value per core open:
+    // EV = (Chance / 100) * [If pure: (0.60 * BaseQC + 0.40 * SurgeQC); If standard: BaseQC]
+    function calculateExpectedQC(sizeGB, typeKey, pureStatus) {
+      const chance = calculateDropChance(sizeGB, typeKey, pureStatus) / 100;
+      const baseQc = calculateBaseQC(sizeGB, typeKey, pureStatus);
+      if (!pureStatus) {
+        return chance * baseQc;
+      }
+      const surgeQc = calculateSurgeQC(baseQc);
+      const avgWhenWon = (0.60 * baseQc) + (0.40 * surgeQc);
+      return chance * avgWhenWon;
+    }
+
+    // Build Size Selector Chips
+    function buildSizeSelectors() {
+      const container = document.getElementById('sizePillContainer');
+      container.innerHTML = '';
+      SIZES.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `size-pill p-2 rounded-xl border text-center transition-all ${
+          idx === currentSizeIndex 
+            ? 'bg-cyan-500/20 border-cyan-400 text-white font-bold glow-cyan' 
+            : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:border-slate-700'
+        }`;
+        btn.innerHTML = `
+          <div class="text-[11px] font-cyber tracking-tight">${s.label}</div>
+          <div class="text-[9px] font-mono opacity-60">${s.rawUnits}u</div>
+        `;
+        btn.onclick = () => {
+          currentSizeIndex = idx;
+          playSynthSound('click');
+          updateAllUI();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // Update Live Metrics Dashboard
+    function updateAllUI() {
+      const selectedSize = SIZES[currentSizeIndex];
+      const type = CORE_TYPES[currentTypeKey];
+
+      // Update Size Pills Active Styling
+      document.querySelectorAll('.size-pill').forEach((el, idx) => {
+        if (idx === currentSizeIndex) {
+          el.className = 'size-pill p-2 rounded-xl border text-center transition-all bg-cyan-500/20 border-cyan-400 text-white font-bold glow-cyan scale-102';
+        } else {
+          el.className = 'size-pill p-2 rounded-xl border text-center transition-all bg-slate-900/80 border-slate-800 text-slate-400 hover:border-slate-700';
+        }
+      });
+
+      // Update Type Buttons Styling
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const tKey = btn.dataset.coreType;
+        if (tKey === currentTypeKey) {
+          btn.className = `type-btn group relative p-3 rounded-xl border bg-cyan-950/20 text-center transition-all ${type.borderClass} ${type.glowClass}`;
+        } else {
+          btn.className = 'type-btn group relative p-3 rounded-xl border border-slate-800 bg-slate-900/60 text-center transition-all hover:border-slate-700';
+        }
+      });
+
+      // Update Purity Buttons
+      const stdBtn = document.getElementById('purityStandardBtn');
+      const pureBtn = document.getElementById('purityPureBtn');
+      const purityStatusText = document.getElementById('purityStatusText');
+      const pureCoreCrown = document.getElementById('pureCoreCrown');
+      const hologramCore = document.getElementById('hologramCoreVisual');
+
+      if (isPure) {
+        stdBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all text-slate-400 hover:text-white';
+        pureBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold shadow-lg shadow-amber-500/30 glow-pure flex items-center justify-center gap-1.5';
+        purityStatusText.innerHTML = '<span class="text-amber-400 font-bold">PURE ALLOY (+1% Drop, 40% Surge)</span>';
+        pureCoreCrown.classList.remove('hidden');
+        hologramCore.classList.add('glow-pure');
+      } else {
+        stdBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all bg-slate-800 text-cyan-300 shadow';
+        pureBtn.className = 'flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold font-mono tracking-wider transition-all text-slate-400 hover:text-amber-300 flex items-center justify-center gap-1.5';
+        purityStatusText.innerHTML = '<span class="text-slate-400">Standard Alloy (Nominal)</span>';
+        pureCoreCrown.classList.add('hidden');
+        hologramCore.classList.remove('glow-pure');
+      }
+
+      // Calculations
+      const dcReward = calculateDC(selectedSize.gb, currentTypeKey);
+      const dropChance = calculateDropChance(selectedSize.gb, currentTypeKey, isPure);
+      const baseQc = calculateBaseQC(selectedSize.gb, currentTypeKey, isPure);
+      const surgeQc = calculateSurgeQC(baseQc);
+      const ev = calculateExpectedQC(selectedSize.gb, currentTypeKey, isPure);
+      const evPerUnit = ev / selectedSize.rawUnits;
+
+      // Update Labels
+      document.getElementById('sizeBadgeUnit').textContent = `${selectedSize.label} (${selectedSize.gb >= 1 ? selectedSize.gb + ' GB' : (selectedSize.gb * 1024) + ' MB'})`;
+      document.getElementById('rawUnitsCount').textContent = `Merged from ${selectedSize.rawUnits.toLocaleString()} base 256MB units`;
+      document.getElementById('typeBadgeDesc').textContent = `${type.mergeFactor}-Way Merge (${type.name})`;
+      document.getElementById('currentConfigPill').textContent = `${isPure ? 'Pure' : 'Standard'} ${type.name} (${type.symbol}) • ${selectedSize.label}`;
+
+      // Update DC display
+      document.getElementById('dcRewardDisplay').textContent = dcReward.toLocaleString() + ' DC';
+      document.getElementById('dcRatePerUnit').textContent = `${type.dcMultiplier.toLocaleString()} DC / unit`;
+
+      // Update Drop Chance
+      document.getElementById('qcChanceDisplay').textContent = `${dropChance}%`;
+      document.getElementById('purityBonusTag').textContent = isPure ? '+1% Pure bonus applied' : '+0% standard';
+      document.getElementById('chanceProgressBar').style.width = `${dropChance}%`;
+
+      // Update QC displays
+      document.getElementById('baseQcDisplay').textContent = baseQc;
+      document.getElementById('surgeQcDisplay').textContent = surgeQc;
+      document.getElementById('expectedValueDisplay').textContent = ev.toFixed(2);
+      document.getElementById('evPerUnitDisplay').textContent = `${evPerUnit.toFixed(4)} QC / base unit`;
+
+      // Visual Holocore
+      document.getElementById('coreVisualGlyph').textContent = type.symbol;
+      document.getElementById('coreVisualSizeLabel').textContent = selectedSize.label;
+      document.getElementById('coreVisualUnitsLabel').textContent = `${selectedSize.rawUnits} Units`;
+
+      // Formula Inspection Snippets
+      document.getElementById('formulaDcCode').textContent = `=FLOOR(((B2*1024)/256)*${type.dcMultiplier})`;
+      document.getElementById('formulaRateCode').textContent = `=${isPure ? type.baseChanceOffset + 1 : type.baseChanceOffset} + FLOOR((FLOOR((B2-1)/4)-...)/2)`;
+      document.getElementById('formulaQcCode').textContent = isPure 
+        ? `=ROUND((FLOOR((B2-1)/12)+${type.baseQcOffset}) * 1.136)`
+        : `=FLOOR((B2-1)/12)+${type.baseQcOffset}`;
+
+      // Highlight active table row
+      renderProgressionTable();
+    }
+
+    // Decrypt Single Core with Audio-Visual RNG Execution
+    const terminalLogs = document.getElementById('terminalLogList');
+    function logToTerminal(htmlContent) {
+      const line = document.createElement('div');
+      line.className = 'py-0.5 border-b border-slate-900/60 flex items-start gap-1.5';
+      line.innerHTML = `<span class="text-cyan-500 font-bold select-none">&gt;</span> <div class="flex-1">${htmlContent}</div>`;
+      terminalLogs.insertBefore(line, terminalLogs.firstChild);
+
+      // Keep max 40 entries
+      while (terminalLogs.children.length > 40) {
+        terminalLogs.removeChild(terminalLogs.lastChild);
+      }
+    }
+
+    function executeDecryptionRoll() {
+      const selectedSize = SIZES[currentSizeIndex];
+      const type = CORE_TYPES[currentTypeKey];
+      const dcReward = calculateDC(selectedSize.gb, currentTypeKey);
+      const dropChance = calculateDropChance(selectedSize.gb, currentTypeKey, isPure);
+      const baseQc = calculateBaseQC(selectedSize.gb, currentTypeKey, isPure);
+      const surgeQc = calculateSurgeQC(baseQc);
+
+      playSynthSound('unlock');
+
+      // Random 1-100 check for drop chance
+      const roll = Math.floor(Math.random() * 100) + 1;
+      const isSuccess = roll <= dropChance;
+
+      let surgeTriggered = false;
+      let finalQc = 0;
+
+      if (isSuccess) {
+        if (isPure) {
+          // Pure core fixed 40% chance for +20% QC bonus
+          const surgeRoll = Math.floor(Math.random() * 100) + 1;
+          if (surgeRoll <= 40) {
+            surgeTriggered = true;
+            finalQc = surgeQc;
+          } else {
+            finalQc = baseQc;
+          }
+        } else {
+          finalQc = baseQc;
+        }
+      }
+
+      // Audio feedback and Log Entry
+      setTimeout(() => {
+        if (surgeTriggered) {
+          playSynthSound('surge');
+          logToTerminal(`
+            <span class="text-white font-bold">[${isPure ? 'Pure ' : ''}${type.symbol}-${selectedSize.label}]</span> 
+            Decrypted: <span class="text-amber-300 font-semibold">+${dcReward.toLocaleString()} DC</span> | 
+            Roll: <span class="text-cyan-300">${roll}%</span> (&le;${dropChance}%) &bull; 
+            <span class="px-1 py-0.2 bg-amber-500/20 text-amber-300 rounded font-bold border border-amber-500/40">⚡ 40% SURGE CRITICAL!</span> 
+            <span class="text-emerald-300 font-bold">+${finalQc} QC!</span>
+          `);
+        } else if (isSuccess) {
+          playSynthSound('success');
+          logToTerminal(`
+            <span class="text-white font-bold">[${isPure ? 'Pure ' : ''}${type.symbol}-${selectedSize.label}]</span> 
+            Decrypted: <span class="text-amber-300 font-semibold">+${dcReward.toLocaleString()} DC</span> | 
+            Roll: <span class="text-cyan-300">${roll}%</span> (&le;${dropChance}%) &bull; 
+            <span class="text-cyan-300 font-bold">SUCCESS! +${finalQc} QC</span>
+          `);
+        } else {
+          playSynthSound('fail');
+          logToTerminal(`
+            <span class="text-slate-400">[${isPure ? 'Pure ' : ''}${type.symbol}-${selectedSize.label}]</span> 
+            Decrypted: <span class="text-amber-300/80">+${dcReward.toLocaleString()} DC</span> | 
+            Roll: <span class="text-rose-400">${roll}%</span> (&gt;${dropChance}%) &bull; 
+            <span class="text-slate-500">QC Drop Missed (0 QC)</span>
+          `);
+        }
+      }, 100);
+    }
+
+    function runMonteCarloSimulation(numRuns) {
+      const selectedSize = SIZES[currentSizeIndex];
+      const type = CORE_TYPES[currentTypeKey];
+      const dcReward = calculateDC(selectedSize.gb, currentTypeKey);
+      const dropChance = calculateDropChance(selectedSize.gb, currentTypeKey, isPure);
+      const baseQc = calculateBaseQC(selectedSize.gb, currentTypeKey, isPure);
+      const surgeQc = calculateSurgeQC(baseQc);
+      const theoreticalEv = calculateExpectedQC(selectedSize.gb, currentTypeKey, isPure);
+
+      playSynthSound('unlock');
+
+      let totalDc = 0;
+      let totalQc = 0;
+      let successCount = 0;
+      let surgeCount = 0;
+
+      for (let i = 0; i < numRuns; i++) {
+        totalDc += dcReward;
+        const roll = Math.floor(Math.random() * 100) + 1;
+        if (roll <= dropChance) {
+          successCount++;
+          if (isPure) {
+            const surgeRoll = Math.floor(Math.random() * 100) + 1;
+            if (surgeRoll <= 40) {
+              surgeCount++;
+              totalQc += surgeQc;
+            } else {
+              totalQc += baseQc;
+            }
+          } else {
+            totalQc += baseQc;
+          }
+        }
+      }
+
+      // Populate Report Card
+      document.getElementById('monteCarloReport').classList.remove('hidden');
+      document.getElementById('monteCarloMeta').textContent = `Simulated ${numRuns.toLocaleString()} opens for ${isPure ? 'Pure ' : 'Standard '}${type.name} (${type.symbol}) ${selectedSize.label}`;
+      document.getElementById('mcTotalRuns').textContent = numRuns.toLocaleString();
+      
+      // Formatted DC (Billions or Millions)
+      const dcFormatted = totalDc >= 1e9 ? (totalDc / 1e9).toFixed(2) + 'B' : (totalDc / 1e6).toFixed(1) + 'M';
+      document.getElementById('mcTotalDc').textContent = dcFormatted + ' DC';
+      
+      const actualWinRate = ((successCount / numRuns) * 100).toFixed(1);
+      document.getElementById('mcWinRate').textContent = `${actualWinRate}%`;
+      document.getElementById('mcExpectedVsActualRate').textContent = `Theoretical: ${dropChance}%`;
+
+      if (isPure) {
+        const actualSurgeRate = ((surgeCount / successCount) * 100 || 0).toFixed(1);
+        document.getElementById('mcSurgeCount').textContent = `${surgeCount.toLocaleString()} / ${successCount.toLocaleString()}`;
+        document.getElementById('mcSurgeRate').textContent = `${actualSurgeRate}% (Exp: 40%)`;
+      } else {
+        document.getElementById('mcSurgeCount').textContent = 'N/A (Standard)';
+        document.getElementById('mcSurgeRate').textContent = 'No Pure Surge';
+      }
+
+      document.getElementById('mcTotalQc').textContent = totalQc.toLocaleString() + ' QC';
+      const actualEv = (totalQc / numRuns).toFixed(2);
+      document.getElementById('mcAvgQc').textContent = actualEv;
+      
+      const diffPercent = (((actualEv - theoreticalEv) / theoreticalEv) * 100).toFixed(2);
+      document.getElementById('mcEvDiff').textContent = `Diff vs Theory: ${diffPercent > 0 ? '+' : ''}${diffPercent}%`;
+
+      logToTerminal(`
+        <span class="text-purple-300 font-bold">⚡ BATCH SIMULATION COMPLETED:</span> 
+        ${numRuns.toLocaleString()}x Opens &bull; 
+        QC Win Rate: <span class="text-cyan-300 font-bold">${actualWinRate}%</span> &bull; 
+        Harvested: <span class="text-emerald-300 font-bold">${totalQc.toLocaleString()} QC</span> &amp; <span class="text-amber-300 font-bold">${dcFormatted} DC</span>
+      `);
+
+      playSynthSound('success');
+    }
+
+    function renderProgressionTable() {
+      const tbody = document.getElementById('matrixTableBody');
+      tbody.innerHTML = '';
+
+      const typesToRender = currentTableFilter === 'ALL' 
+        ? ['O', 'DELTA', 'PHI'] 
+        : [currentTableFilter];
+
+      SIZES.forEach((s, sIdx) => {
+        // Skip 256MB in table if desired, or keep as starter
+        typesToRender.forEach(tKey => {
+          const type = CORE_TYPES[tKey];
+          const dc = calculateDC(s.gb, tKey);
+          const stdDrop = calculateDropChance(s.gb, tKey, false);
+          const pureDrop = calculateDropChance(s.gb, tKey, true);
+          const stdQc = calculateBaseQC(s.gb, tKey, false);
+          const pureBaseQc = calculateBaseQC(s.gb, tKey, true);
+          const surgeQc = calculateSurgeQC(pureBaseQc);
+          const pureEv = calculateExpectedQC(s.gb, tKey, true);
+
+          const isCurrentSelection = (sIdx === currentSizeIndex && tKey === currentTypeKey);
+
+          const row = document.createElement('tr');
+          row.className = `transition-colors cursor-pointer hover:bg-slate-800/60 ${
+            isCurrentSelection ? 'bg-cyan-950/40 border-l-2 border-cyan-400 font-semibold' : ''
+          }`;
+
+          row.onclick = () => {
+            currentSizeIndex = sIdx;
+            currentTypeKey = tKey;
+            playSynthSound('click');
+            updateAllUI();
+          };
+
+          row.innerHTML = `
+            <td class="p-3 text-white flex items-center gap-1.5">
+              ${isCurrentSelection ? '<span class="text-cyan-400">▶</span>' : ''}
+              <span>${s.label}</span>
+            </td>
+            <td class="p-3 text-slate-400">${s.rawUnits.toLocaleString()}</td>
+            <td class="p-3">
+              <span class="px-1.5 py-0.5 rounded text-[10px] ${type.borderClass} ${type.textClass} bg-slate-950/80 border">
+                ${type.symbol} ${type.name}
+              </span>
+            </td>
+            <td class="p-3 text-right text-amber-300 font-mono">${dc.toLocaleString()}</td>
+            <td class="p-3 text-center text-slate-300">${stdDrop}%</td>
+            <td class="p-3 text-center text-amber-400 font-bold">${pureDrop}%</td>
+            <td class="p-3 text-center text-slate-300">${stdQc}</td>
+            <td class="p-3 text-center text-cyan-300 font-bold">${pureBaseQc}</td>
+            <td class="p-3 text-center text-amber-300 font-bold">${surgeQc}</td>
+            <td class="p-3 text-right text-emerald-400 font-mono font-bold">${pureEv.toFixed(2)}</td>
+          `;
+
+          tbody.appendChild(row);
+        });
+      });
+    }
+
+    // Toast Notification Utility (no alerts!)
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = message;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 2800);
+    }
+
+    // Markdown Table Exporter for Game Designers
+    function copyMarkdownTable() {
+      let md = `| Size | Base Cores | Architecture | Dark Coins (DC) | Std Drop % | Pure Drop % | Std QC | Pure Base QC | Surge QC (+20%) | Pure EV (QC) |\n`;
+      md += `| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n`;
+
+      SIZES.forEach(s => {
+        ['O', 'DELTA', 'PHI'].forEach(tKey => {
+          const type = CORE_TYPES[tKey];
+          const dc = calculateDC(s.gb, tKey);
+          const stdDrop = calculateDropChance(s.gb, tKey, false);
+          const pureDrop = calculateDropChance(s.gb, tKey, true);
+          const stdQc = calculateBaseQC(s.gb, tKey, false);
+          const pureBaseQc = calculateBaseQC(s.gb, tKey, true);
+          const surgeQc = calculateSurgeQC(pureBaseQc);
+          const pureEv = calculateExpectedQC(s.gb, tKey, true);
+          md += `| ${s.label} | ${s.rawUnits} | ${type.symbol} ${type.name} | ${dc.toLocaleString()} | ${stdDrop}% | ${pureDrop}% | ${stdQc} | ${pureBaseQc} | ${surgeQc} | ${pureEv.toFixed(2)} |\n`;
+        });
+      });
+
+      // Copy using fallback safe command
+      const textArea = document.createElement("textarea");
+      textArea.value = md;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast("Balancing Matrix Markdown copied to clipboard!");
+        playSynthSound('success');
+      } catch (err) {
+        showToast("Unable to copy to clipboard");
+      }
+      textArea.remove();
+    }
+
+    // Attach Event Listeners on DOM Load
+    window.addEventListener('DOMContentLoaded', () => {
+      buildSizeSelectors();
+      updateAllUI();
+
+      // Architecture Type Buttons
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTypeKey = btn.dataset.coreType;
+          playSynthSound('click');
+          updateAllUI();
+        });
+      });
+
+      // Purity Switch Buttons
+      document.getElementById('purityStandardBtn').addEventListener('click', () => {
+        isPure = false;
+        playSynthSound('click');
+        updateAllUI();
+      });
+
+      document.getElementById('purityPureBtn').addEventListener('click', () => {
+        isPure = true;
+        playSynthSound('surge');
+        updateAllUI();
+      });
+
+      // Interactive HoloCore Click
+      document.getElementById('hologramCoreVisual').addEventListener('click', () => {
+        executeDecryptionRoll();
+      });
+
+      // Single Pull Decrypt Button
+      document.getElementById('singleDecryptBtn').addEventListener('click', () => {
+        executeDecryptionRoll();
+      });
+
+      // Batch Buttons
+      document.getElementById('batch100Btn').addEventListener('click', () => {
+        runMonteCarloSimulation(100);
+      });
+      document.getElementById('batch1000Btn').addEventListener('click', () => {
+        runMonteCarloSimulation(1000);
+      });
+
+      document.getElementById('closeMonteCarloBtn').addEventListener('click', () => {
+        document.getElementById('monteCarloReport').classList.add('hidden');
+      });
+
+      // Clear Terminal
+      document.getElementById('clearTerminalBtn').addEventListener('click', () => {
+        terminalLogs.innerHTML = '<div class="text-slate-500 text-[11px]">Log cleared. Ready for next decryption.</div>';
+        playSynthSound('click');
+      });
+
+      // Table Filter Buttons
+      document.querySelectorAll('.table-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.table-filter-btn').forEach(b => {
+            b.className = 'table-filter-btn px-2.5 py-1 rounded text-slate-400 hover:text-white';
+          });
+          btn.className = 'table-filter-btn px-2.5 py-1 rounded bg-slate-800 text-cyan-400 font-bold';
+          currentTableFilter = btn.dataset.filter;
+          playSynthSound('click');
+          renderProgressionTable();
+        });
+      });
+
+      // Copy Markdown Button
+      document.getElementById('copyTableMarkdownBtn').addEventListener('click', () => {
+        copyMarkdownTable();
+      });
+
+      // Audio Toggle Button
+      document.getElementById('audioToggleBtn').addEventListener('click', () => {
+        isSoundMuted = !isSoundMuted;
+        const text = document.getElementById('soundText');
+        const icon = document.getElementById('soundIconOn');
+        if (isSoundMuted) {
+          text.textContent = 'SFX OFF';
+          icon.classList.add('opacity-40');
+        } else {
+          text.textContent = 'SFX ON';
+          icon.classList.remove('opacity-40');
+          playSynthSound('click');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
