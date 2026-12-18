@@ -75,32 +75,34 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        The <span class="highlight-cyan">Overclock Gear</span> controls packet speed <span class="highlight-green">AND</span> decay rate.
+        Gear <span class="highlight-green">up</span>: faster packets, slower drain.
       </div>
     </div>
     <div class="simple-sub">
-      Pushing the gear <strong style="color: #22c55e;">UP</strong> cuts integrity decay in half to save your score. Pulling <strong style="color: #ef4444;">DOWN</strong> slows time to give you breathing room, but burns integrity twice as fast.
+      Gear down slows packets, but integrity drains up to twice as fast.
     </div>
   </div>
 
-  <!-- Operational Protocol / Gear Table -->
-  <div class="content-card">
-    <div class="section-label">⚡ TACTICAL PROTOCOL</div>
-    <div class="tier-legend">
-      <div class="tier-row" style="border-left-color: #22c55e;">
-        <span class="tier-label" style="color: #22c55e;">FAST (+1)</span>
-        <span class="tier-range">3.2× Speed // 0.5× Decay (Score Saver)</span>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ THE OVERCLOCK GEAR</div>
+        <div class="tier-legend">
+          <div class="tier-row" style="border-left-color: #22c55e;"><span class="tier-label" style="color: #22c55e;">FAST (top)</span><span class="tier-range">up to 3.2× speed · ½ drain</span></div>
+          <div class="tier-row" style="border-left-color: #60a5fa;"><span class="tier-label" style="color: #60a5fa;">NORM (middle)</span><span class="tier-range">1× speed · normal drain</span></div>
+          <div class="tier-row" style="border-left-color: #ef4444;"><span class="tier-label" style="color: #ef4444;">SLOW (bottom)</span><span class="tier-range">down to 0.3× speed · 2× drain</span></div>
+        </div>
       </div>
-      <div class="tier-row" style="border-left-color: #60a5fa;">
-        <span class="tier-label" style="color: #60a5fa;">NORM (0)</span>
-        <span class="tier-range">1.0× Speed // 1.0× Decay (Standard)</span>
-      </div>
-      <div class="tier-row" style="border-left-color: #ef4444;">
-        <span class="tier-label" style="color: #ef4444;">SLOW (-1)</span>
-        <span class="tier-range">0.3× Speed // 2.0× Decay (Emergency Brake)</span>
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>Between the ends, speed and drain change smoothly with the gear.</li>
+          <li>Fast gear saves score. Slow gear buys time to fix a route: use it as a brake, briefly.</li>
+        </ul>
       </div>
     </div>
-  </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -336,5 +338,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

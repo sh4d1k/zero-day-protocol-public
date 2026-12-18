@@ -26,21 +26,34 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Count the boxes: that's <span class="highlight-cyan">how many packets</span> this node sends.
+        Every box after PLAN is <span class="highlight-cyan">one packet</span>.
       </div>
     </div>
     <div class="simple-sub">
-      The first box is your planning time. Every box after it is one packet, in launch order.
+      Count the boxes to see how many packets this node sends.
     </div>
   </div>
 
-  <div class="content-card">
-    <div class="section-label">⚡ THE BULBS</div>
-    <div class="legend">
-      <div class="legend-row"><span class="legend-chip bulb"><span class="hub-bulb lit"></span></span>Lit: the packet is still waiting inside the start node.</div>
-      <div class="legend-row"><span class="legend-chip bulb"><span class="hub-bulb"></span></span>Off: the packet has launched.</div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ READING THE HUB</div>
+        <ul class="rm-list">
+          <li>The <strong>PLAN</strong> box is your planning time. When it runs out, the run starts and integrity begins to drain.</li>
+          <li>The packet boxes are in launch order, left to right.</li>
+          <li><strong>&gt;</strong> boxes launch by themselves; <strong>II</strong> boxes wait for you. The next pages show both.</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <div class="section-label">⚡ THE BULBS</div>
+        <div class="legend">
+          <div class="legend-row"><span class="legend-chip bulb"><span class="hub-bulb lit"></span></span>Lit: the packet is still waiting inside the start node.</div>
+          <div class="legend-row"><span class="legend-chip bulb"><span class="hub-bulb"></span></span>Off: the packet has launched.</div>
+        </div>
+      </div>
     </div>
-  </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -66,5 +79,6 @@
       },
     });
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

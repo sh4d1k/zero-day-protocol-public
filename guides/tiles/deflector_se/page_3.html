@@ -69,21 +69,26 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Tap a <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">cell first</span>, then tap an inventory tile to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">send</span> it there.
+        Tap an empty <span class="highlight-cyan">cell</span> first, then tap a tile.
       </div>
     </div>
     <div class="simple-sub">
-      You can target any destination on the grid first. Tapping your desired inventory tile immediately dispatches it to the selected cell.
+      The tile flies to the cell you marked.
     </div>
   </div>
 
-  <!-- Operational Status / Tactical Note -->
-  <div class="content-card">
-    <div class="section-label">⚡ TARGET-FIRST TACTICAL DISPATCH</div>
-    <p class="guide-text">
-      Target-first placement allows precise positioning without looking down at the tray first: <strong>select grid node &rarr; tap tile &rarr; repeat</strong>.
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>Handy when you know where a tile must go before you pick which one.</li>
+          <li>Chain it: <strong>tap cell → tap tile → tap cell → tap tile</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -441,5 +446,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

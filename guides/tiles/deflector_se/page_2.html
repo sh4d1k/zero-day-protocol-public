@@ -69,21 +69,27 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Tap a tile to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">select</span>, then tap any cell to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">place</span>.
+        Tap a tile, then tap a <span class="highlight-cyan">cell</span>.
       </div>
     </div>
     <div class="simple-sub">
-      Tap any inventory tile to arm it, then tap an empty cell on the grid to fly it into position immediately.
+      The tile flies to that cell.
     </div>
   </div>
 
-  <!-- Operational Status / Tactical Note -->
-  <div class="content-card">
-    <div class="section-label">⚡ AUTOMATIC SELECTION SEQUENCE</div>
-    <p class="guide-text">
-      When a tile is placed, your selection stays armed: on the same tile while you still hold more of it, otherwise it shifts to the next inventory item. This allows swift chained deployments: <strong>tap tile &rarr; tap cell &rarr; tap cell</strong>.
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>After a placement your selection stays armed: on the same tile while you have more of it, otherwise on the next tile in your tray.</li>
+          <li>So you can chain: <strong>tap tile → tap cell → tap cell</strong>.</li>
+          <li>Tap the armed tile again to put it down without placing it.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -416,5 +422,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

@@ -66,21 +66,27 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Tap armed tile to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">deselect</span>. Double-tap to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">recall</span>.
+        <span class="highlight-cyan">Double-tap</span> a placed tile to send it back to your tray.
       </div>
     </div>
     <div class="simple-sub">
-      Tap an armed inventory tile to cancel placement without deploying. Rapidly double-tap any placed tile on the grid to instantly return it back into your tactical tray.
+      Armed the wrong tile in your tray? Tap it again to put it down.
     </div>
   </div>
 
-  <!-- Tactical Briefing Card -->
-  <div class="content-card">
-    <div class="section-label">⚡ INVENTORY CONTROL &amp; HARDWARE RECOVERY</div>
-    <p class="guide-text">
-      Disarming an active inventory selection safeguards against misplacing tiles while scanning trajectories. Double-tapping placed hardware releases it instantly back into reserve memory.
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>A recalled tile is back in your tray, ready to place again.</li>
+          <li>Works before launch and while packets fly: a quick way to fix a route.</li>
+          <li>One tap on a placed tile selects it (for a tap swap); tap it again to let go.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -417,5 +423,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

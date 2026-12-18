@@ -172,24 +172,38 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Energy Blocks are <span class="highlight-yellow" style="color: #facc15; text-shadow: 0 0 10px rgba(250, 204, 21, 0.6);">Double-Edged Swords</span>.
+        Fly a packet through every <span class="highlight-yellow">energy cell</span>.
       </div>
     </div>
     <div class="simple-sub">
-      When your payload collects an energy block, you are rewarded with <strong style="color: #facc15;">+200</strong> integrity score. But if you fail to collect it, you are punished with a harsh <strong style="color: #ef4444;">-200</strong> penalty on your clearance rating!
+      Each cell you collect adds integrity. Each cell you miss costs you twice.
     </div>
   </div>
 
-  <!-- Tactical Briefing Card -->
-  <div class="content-card">
-    <div class="section-label">⚡ RISK VS REWARD ARCHITECTURE</div>
-    <p class="guide-text">
-      Energy caches actively monitor throughput. Collecting every active block is essential for achieving a <strong>3-Star ROOT Clearance</strong>. Plan your deflector path carefully to harvest the cache on your way to the server!
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ HOW ENERGY SCORES</div>
+        <ul class="rm-list">
+          <li>All the energy cells on a board share <strong>200 points</strong>. One cell is worth 200, two are worth 100 each (next page).</li>
+          <li><strong>Collected:</strong> its points are added the moment a packet flies through it.</li>
+          <li><strong>Missed:</strong> you don't get its points, and the same amount is taken off again when the run ends.</li>
+          <li>One cell on the board: collect it and you gain 200. Miss it and you lose 200 more on top.</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <div class="section-label">⚡ TIP</div>
+        <p class="guide-text">
+          A missed cell can drop you below <strong>ROOT ★★★</strong>. Plan your deflectors so the route passes every cell on its way to the server.
+        </p>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
   </footer>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

@@ -223,21 +223,32 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Deflectors redirect payloads at <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">90° angles</span>.
+        A deflector turns a packet <span class="highlight-cyan">90°</span>.
       </div>
     </div>
     <div class="simple-sub">
-      Every deflector bends incoming transmissions by exactly 90 degrees. With the middle tile cleared, payloads launch from the bottom-left node, travel straight through the center, and turn through all 4 deflectors into the server.
+      Packets only fly straight. Put a deflector wherever your route has to turn.
     </div>
   </div>
 
-  <!-- Tactical Briefing Card -->
-  <div class="content-card">
-    <div class="section-label">⚡ 4-WAY DEFLECTION ARCHITECTURE</div>
-    <p class="guide-text">
-      Payloads possess strict linear momentum and cannot steer independently. By coordinating <strong>╔</strong>, <strong>╗</strong>, <strong>╚</strong>, and <strong>╝</strong>, operators navigate complex matrix corridors and bypass grid edge hazards.
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ THE FOUR TURNS</div>
+        <ul class="rm-list">
+          <li><strong>╔ SE</strong>: up turns right · left turns down.</li>
+          <li><strong>╗ SW</strong>: up turns left · right turns down.</li>
+          <li><strong>╚ NE</strong>: down turns right · left turns up.</li>
+          <li><strong>╝ NW</strong>: down turns left · right turns up.</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <div class="section-label">⚠ WRONG SIDE</div>
+        <p class="guide-text">A packet can only enter a deflector through one of its two open sides. Hit it from a closed side and the packet is <strong>destroyed</strong>.</p>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -529,5 +540,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

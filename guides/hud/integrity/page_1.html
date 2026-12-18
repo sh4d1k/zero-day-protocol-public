@@ -55,40 +55,45 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        The top bar is your <span class="highlight-cyan">Signal Integrity</span>. It starts at 1000 and drains over time.
+        <span class="highlight-cyan">Integrity</span> is your score. It drains while the run is on.
       </div>
     </div>
     <div class="simple-sub">
-      Deliver all packets before the bar drains too far. As integrity drops, you lose stars and rank. If it hits zero, your connection is terminated.
+      Deliver packets and collect energy to win it back. Finish at 900+ for ROOT ★★★.
     </div>
   </div>
 
-  <!-- Operational Status / Clearance Table -->
-  <div class="content-card">
-    <div class="section-label">⚡ CLEARANCE THRESHOLDS</div>
-    <div class="tier-legend">
-      <div class="tier-row root">
-        <span class="tier-label" style="color: var(--color-root);">ROOT <span class="tier-stars">★★★</span></span>
-        <span class="tier-range">900 – 1000</span>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ THE TWO LINES</div>
+        <ul class="rm-list">
+          <li><strong>N/1000</strong>: starts full and drains over time, from the moment planning ends.</li>
+          <li><strong>X/800</strong>: what you have earned. Up to 600 for delivering every packet, up to 200 for every energy cell (X/600 on a board without energy).</li>
+          <li>Your score is the two added together, capped at 1000 when the run ends.</li>
+        </ul>
       </div>
-      <div class="tier-row user">
-        <span class="tier-label" style="color: var(--color-user);">USER <span class="tier-stars">★★☆</span></span>
-        <span class="tier-range">600 – 899</span>
+      <div class="content-card">
+        <div class="section-label">⚠ PENALTIES</div>
+        <ul class="rm-list">
+          <li>Each energy cell you miss costs its share again at the end.</li>
+          <li>Deliver fewer than half the packets and your score drops to <strong>10</strong>.</li>
+          <li>If both lines are empty mid-run, the connection is lost and the node fails.</li>
+        </ul>
       </div>
-      <div class="tier-row guest">
-        <span class="tier-label" style="color: var(--color-guest);">GUEST <span class="tier-stars">★☆☆</span></span>
-        <span class="tier-range">300 – 599</span>
-      </div>
-      <div class="tier-row restricted">
-        <span class="tier-label" style="color: var(--color-restricted);">RESTRICTED <span class="tier-stars">☆☆☆</span></span>
-        <span class="tier-range">1 – 299</span>
-      </div>
-      <div class="tier-row" style="border-left-color: #ef4444; background: rgba(239, 68, 68, 0.08);">
-        <span class="tier-label" style="color: #ef4444;">TERMINATED</span>
-        <span class="tier-range" style="color: #ef4444;">0 (GAME OVER)</span>
+      <div class="content-card">
+        <div class="section-label">⚡ CLEARANCE TIERS</div>
+        <div class="tier-legend">
+          <div class="tier-row root"><span class="tier-label" style="color: var(--color-root);">ROOT <span class="tier-stars">★★★</span></span><span class="tier-range">900 – 1000</span></div>
+          <div class="tier-row user"><span class="tier-label" style="color: var(--color-user);">USER <span class="tier-stars">★★<span class="star-off">★</span></span></span><span class="tier-range">600 – 899</span></div>
+          <div class="tier-row guest"><span class="tier-label" style="color: var(--color-guest);">GUEST <span class="tier-stars">★<span class="star-off">★★</span></span></span><span class="tier-range">300 – 599</span></div>
+          <div class="tier-row restricted"><span class="tier-label" style="color: var(--color-restricted);">RESTRICTED <span class="tier-stars"><span class="star-off">★★★</span></span></span><span class="tier-range">1 – 299 · cleared, no rewards</span></div>
+          <div class="tier-row" style="border-left-color: #ef4444; background: rgba(239, 68, 68, 0.08);"><span class="tier-label" style="color: #ef4444;">CONNECTION LOST</span><span class="tier-range">0 · node failed</span></div>
+        </div>
       </div>
     </div>
-  </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -236,5 +241,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

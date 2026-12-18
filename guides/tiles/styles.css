@@ -767,3 +767,90 @@ body {
 }
 
 
+
+/* ==========================================================================
+   Read more (19 Dec 2026): a page shows the one thing to know; the rest
+   opens on tap. Native <details>, so it works with or without JavaScript.
+   ========================================================================== */
+
+.highlight-cyan { color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); }
+.highlight-amber { color: #ffcc00; text-shadow: 0 0 10px rgba(255, 204, 0, 0.45); }
+.highlight-yellow { color: #facc15; text-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
+.highlight-green { color: #00ff66; text-shadow: 0 0 10px rgba(0, 255, 102, 0.5); }
+
+.read-more {
+  margin: -2px 0 12px;
+}
+
+.read-more > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-cyan);
+  border-radius: 10px;
+  background: rgba(0, 243, 255, 0.04);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan-accent);
+}
+
+.read-more > summary::-webkit-details-marker { display: none; }
+.read-more > summary::marker { content: ''; }
+
+.read-more > summary::after {
+  content: '▾';
+  font-size: 14px;
+  transition: transform 0.2s ease;
+}
+
+.read-more[open] > summary { margin-bottom: 12px; }
+.read-more[open] > summary::after { transform: rotate(180deg); }
+.read-more > summary:active { background: rgba(0, 243, 255, 0.12); }
+
+.read-more .rm-less { display: none; }
+.read-more[open] .rm-more { display: none; }
+.read-more[open] .rm-less { display: inline; }
+
+.read-more-body { animation: rm-in 0.25s ease-out; }
+
+@keyframes rm-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rm-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rm-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.rm-list li::before {
+  content: '›';
+  position: absolute;
+  left: 2px;
+  color: var(--cyan-accent);
+  font-weight: 700;
+}
+
+.rm-list li strong { color: var(--text-white); }
+
+/* An empty star: a dimmed ★ (☆ reads as filled in the monospace font at small sizes). */
+.star-off { opacity: 0.25; }

@@ -261,24 +261,27 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        The Total Energy Pool is <span class="highlight-cyan" style="color: #00f3ff; text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);">Fixed at 200</span>.
+        All the energy cells on a board share <span class="highlight-yellow">200 points</span>.
       </div>
     </div>
     <div class="simple-sub">
-      No matter how many energy blocks spawn across the board, the sector bonus remains <strong style="color: #00f3ff;">200 points</strong>. If multiple blocks appear, the 200 points are divided equally among them!
+      1 cell = 200 · 2 cells = 100 each · 4 cells = 50 each.
     </div>
   </div>
 
-  <!-- Tactical Briefing Card -->
-  <div class="content-card">
-    <div class="section-label">⚡ DYNAMIC POOL DIVISION</div>
-    <p class="guide-text">
-      • <strong>1 Block</strong> on board = <strong>200 pts</strong>.<br>
-      • <strong>2 Blocks</strong> on board = <strong>100 pts each</strong> (100 + 100 = 200).<br>
-      • <strong>4 Blocks</strong> on board = <strong>50 pts each</strong> (50 + 50 + 50 + 50 = 200).<br>
-      To keep your full <strong>1000 integrity</strong>, operatives must harvest <strong>EVERY</strong> active energy block on the grid — each block you miss costs its share twice!
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>More cells don't mean more points: the 200 is split evenly.</li>
+          <li>A missed cell costs its share twice. Four cells, one missed: 50 not earned and 50 taken off, <strong>100 less</strong> than a clean run.</li>
+          <li>A board without energy cells has no energy points: the second integrity line reads X/600.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -356,5 +359,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>

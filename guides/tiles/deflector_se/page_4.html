@@ -57,21 +57,28 @@
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        Drag one placed tile onto another to <span class="highlight-cyan" style="color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);">swap</span> them.
+        Drag a placed tile onto another to <span class="highlight-cyan">swap</span> them.
       </div>
     </div>
     <div class="simple-sub">
-      Touch and hold any tile already placed on the grid, then drag it directly onto another placed tile. Release to exchange their positions instantly.
+      Hold it a moment, drag, let go. The two tiles trade places.
     </div>
   </div>
 
-  <!-- Tactical Briefing Card -->
-  <div class="content-card">
-    <div class="section-label">⚡ DYNAMIC HARDWARE SWAPPING</div>
-    <p class="guide-text">
-      Swapping allows instant routing reconfiguration without having to recall tiles back into your inventory. Both nodes update trajectories simultaneously.
-    </p>
-  </div>
+  <details class="read-more">
+    <summary><span class="rm-more">Read more…</span><span class="rm-less">Show less</span></summary>
+    <div class="read-more-body">
+      <div class="content-card">
+        <div class="section-label">⚡ GOOD TO KNOW</div>
+        <ul class="rm-list">
+          <li>Hold for about 0.2 s before dragging. A buzz tells you the tile has lifted.</li>
+          <li>No dragging? Tap one placed tile, then tap the other. Same swap.</li>
+          <li>Faster than sending tiles back to the tray and placing them again.</li>
+          <li>A tile a packet is passing through looks dimmed: it is busy. A move onto it waits a moment for the packet to pass, or snaps back.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
 
   <footer class="guide-footer">
     ZERO-DAY PROTOCOL // MTXGAMES.LK FIELD MANUAL
@@ -465,5 +472,6 @@
       });
     })();
   </script>
+  <script src="../../assets/readmore.js"></script>
 </body>
 </html>
