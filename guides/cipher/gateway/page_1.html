@@ -10,31 +10,80 @@
 <body>
   <header class="guide-header">
     <h1 class="guide-title">Cipher Gate</h1>
-    <div class="guide-subtitle">READ THE FEEDBACK</div>
+    <div class="guide-subtitle">CRACK THE 3-DIGIT CODE</div>
   </header>
 
-  <!-- The cipher screen in miniature: a guess, its feedback, the keypad (the cipher screen's own colours). -->
+  <!-- Visual example: secret code peek + Guess 1 colour clues + Guess 2 winning move -->
   <div class="media-container gate-demo" id="gate">
-    <div class="gate-status" id="status">ENTER 3 DIGITS</div>
-    <div class="gate-row" id="row">
-      <div class="gate-slot"><span class="gate-digit"></span><span class="gate-tag"></span></div>
-      <div class="gate-slot"><span class="gate-digit"></span><span class="gate-tag"></span></div>
-      <div class="gate-slot"><span class="gate-digit"></span><span class="gate-tag"></span></div>
+    <div class="secret-strip">
+      <span class="secret-label">SECRET CODE</span>
+      <div class="secret-digits">
+        <span class="secret-digit" id="sec0">2</span>
+        <span class="secret-digit" id="sec1">7</span>
+        <span class="secret-digit" id="sec2">9</span>
+      </div>
     </div>
-    <div class="gate-keypad" id="keypad"></div>
-    <div class="gate-submit" id="submit">SUBMIT</div>
-    <div class="gate-proxy">PROXIES <span id="proxy">5</span></div>
+
+    <div class="guess-block">
+      <div class="row-label">TRY 1</div>
+      <div class="gate-row" id="row1">
+        <div class="gate-slot"><span class="gate-digit">4</span><span class="gate-tag">TRY AGAIN</span></div>
+        <div class="gate-slot"><span class="gate-digit">2</span><span class="gate-tag">SO CLOSE</span></div>
+        <div class="gate-slot"><span class="gate-digit">9</span><span class="gate-tag">BULLSEYE</span></div>
+      </div>
+    </div>
+
+    <div class="move-hints">
+      <span class="move-hint mh-yellow" id="mh0">↙ MOVE 2</span>
+      <span class="move-hint mh-gray" id="mh1">+ NEW #</span>
+      <span class="move-hint mh-green" id="mh2">↓ KEEP 9</span>
+    </div>
+
+    <div class="guess-block next-block" id="nextBlock">
+      <div class="row-label">TRY 2</div>
+      <div class="gate-row" id="row2">
+        <div class="gate-slot"><span class="gate-digit"></span></div>
+        <div class="gate-slot"><span class="gate-digit"></span></div>
+        <div class="gate-slot"><span class="gate-digit"></span></div>
+      </div>
+    </div>
+
+    <div class="gate-caption" id="caption">Guess 3 numbers and read the colours.</div>
   </div>
 
+  <!-- Dead-simple 3-colour guide -->
   <div class="simple-card">
     <div class="simple-lead">
       <span class="simple-finger">👉</span>
       <div class="simple-title">
-        The colours tell you how close you are.
+        The 3 colours tell you what to do next.
       </div>
     </div>
-    <div class="simple-sub">
-      <span class="c-green">Green</span>: right digit, right slot. <span class="c-yellow">Yellow</span>: right digit, wrong slot. <span class="c-gray">Gray</span>: not in the code.
+
+    <div class="rule-list">
+      <div class="rule-row">
+        <div class="rule-chip rc-green">9</div>
+        <div class="rule-copy">
+          <span class="rule-head c-green">Green (Bullseye!)</span>
+          Right number in the exact right spot. Keep it here!
+        </div>
+      </div>
+
+      <div class="rule-row">
+        <div class="rule-chip rc-yellow">2</div>
+        <div class="rule-copy">
+          <span class="rule-head c-yellow">Yellow (So Close!)</span>
+          Right number, but in the wrong spot. Move it to another box!
+        </div>
+      </div>
+
+      <div class="rule-row">
+        <div class="rule-chip rc-gray">4</div>
+        <div class="rule-copy">
+          <span class="rule-head c-gray">Gray (Try Again!)</span>
+          This number is not in the code at all. Pick a new number!
+        </div>
+      </div>
     </div>
   </div>
 
@@ -44,10 +93,10 @@
       <div class="content-card">
         <div class="section-label">⚡ GOOD TO KNOW</div>
         <ul class="rm-list">
-          <li><strong class="c-gray">Gray</strong>: that digit is not in the code. Its key goes dark: you can't use it again.</li>
-          <li><strong class="c-yellow">Yellow</strong>: the digit is in the code, in another slot. Move it.</li>
-          <li><strong class="c-green">Green</strong>: right digit, right slot. It locks in place.</li>
-          <li>Every SUBMIT burns one <strong>Proxy</strong>. Use the clues so each guess counts.</li>
+          <li><strong class="c-green">Green locks in</strong>: once a box turns green, that number stays locked in place for your next try.</li>
+          <li><strong class="c-yellow">Yellow is a free clue</strong>: you already know that number is in the code — just put it in a different box.</li>
+          <li><strong class="c-gray">Gray keys turn off</strong>: wrong numbers go dark on the keypad so you won't accidentally pick them again.</li>
+          <li>Every <strong>SUBMIT</strong> uses 1 <strong>Proxy</strong>. Use the colours so every try gets you closer.</li>
         </ul>
       </div>
     </div>
@@ -59,66 +108,104 @@
 
   <script>
     (function () {
-      // The example guess 4 2 9 → 4 gray (key dark), 2 yellow, 9 green (locked) — the same pattern as the first gate.
-      const GUESS = [4, 2, 9];
-      const FEEDBACK = ['gray', 'yellow', 'green'];
-      const TAGS = { gray: 'NOT IN CODE', yellow: 'WRONG SLOT', green: 'LOCKED' };
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const status = document.getElementById('status');
-      const slots = [...document.querySelectorAll('.gate-slot')];
-      const keypad = document.getElementById('keypad');
-      const submit = document.getElementById('submit');
-      const proxy = document.getElementById('proxy');
-      const keys = {};
-      for (let d = 1; d <= 9; d++) {
-        const k = document.createElement('div');
-        k.className = 'gate-key';
-        k.textContent = d;
-        keypad.appendChild(k);
-        keys[d] = k;
+      const sec = [
+        document.getElementById('sec0'),
+        document.getElementById('sec1'),
+        document.getElementById('sec2'),
+      ];
+      const row1 = [...document.querySelectorAll('#row1 .gate-slot')];
+      const row2 = [...document.querySelectorAll('#row2 .gate-slot')];
+      const mh = [
+        document.getElementById('mh0'),
+        document.getElementById('mh1'),
+        document.getElementById('mh2'),
+      ];
+      const nextBlock = document.getElementById('nextBlock');
+      const caption = document.getElementById('caption');
+
+      function setCaption(text, cls) {
+        caption.textContent = text;
+        caption.className = cls ? 'gate-caption ' + cls : 'gate-caption';
+      }
+
+      function clearSecretHighlights() {
+        sec.forEach((s) => { s.className = 'secret-digit'; });
       }
 
       function reset() {
-        status.textContent = 'ENTER 3 DIGITS';
-        status.className = 'gate-status';
-        slots.forEach((s) => { s.className = 'gate-slot'; s.querySelector('.gate-digit').textContent = ''; s.querySelector('.gate-tag').textContent = ''; });
-        Object.values(keys).forEach((k) => { k.className = 'gate-key'; });
-        submit.className = 'gate-submit';
-        proxy.textContent = '5';
+        clearSecretHighlights();
+        row1.forEach((s) => { s.className = 'gate-slot typed'; });
+        row2.forEach((s) => {
+          s.className = 'gate-slot';
+          s.querySelector('.gate-digit').textContent = '';
+        });
+        mh.forEach((h) => h.classList.remove('show'));
+        nextBlock.classList.remove('active');
+        setCaption('Try 1: we guessed 4 - 2 - 9.', '');
       }
 
       async function loop() {
         for (;;) {
           reset();
-          await wait(700);
-          for (let i = 0; i < 3; i++) {
-            const k = keys[GUESS[i]];
-            k.classList.add('press');
-            slots[i].querySelector('.gate-digit').textContent = GUESS[i];
-            slots[i].classList.add('typed');
-            await wait(380);
-            k.classList.remove('press');
-            await wait(180);
-          }
-          submit.classList.add('press');
-          await wait(300);
-          submit.classList.remove('press');
-          proxy.textContent = '4';
-          status.textContent = 'FEEDBACK';
-          await wait(500);
-          for (let i = 0; i < 3; i++) {
-            const c = FEEDBACK[i];
-            slots[i].classList.add(c, 'spot');
-            slots[i].querySelector('.gate-tag').textContent = TAGS[c];
-            if (c === 'gray') { await wait(450); keys[GUESS[i]].classList.add('dead'); }
-            await wait(1100);
-            slots[i].classList.remove('spot');
-          }
-          status.textContent = 'NEXT: KEEP GREEN · MOVE YELLOW';
-          status.className = 'gate-status hint';
-          await wait(2600);
+          await wait(1100);
+
+          // 1. Green (Bullseye!) — slot 2 is 9, matches secret slot 2
+          row1[2].classList.add('green', 'has-tag', 'spot');
+          sec[2].classList.add('match-green');
+          setCaption('GREEN: 9 is in the exact right spot! Keep it here.', 'cap-green');
+          await wait(1800);
+          row1[2].classList.remove('spot');
+          clearSecretHighlights();
+
+          // 2. Yellow (So Close!) — slot 1 is 2, matches secret slot 0
+          row1[1].classList.add('yellow', 'has-tag', 'spot');
+          sec[0].classList.add('match-yellow');
+          setCaption('YELLOW: 2 is in the code, wrong spot! Move it.', 'cap-yellow');
+          await wait(1800);
+          row1[1].classList.remove('spot');
+          clearSecretHighlights();
+
+          // 3. Gray (Try Again!) — slot 0 is 4, not in secret code
+          row1[0].classList.add('gray', 'has-tag', 'spot');
+          setCaption('GRAY: 4 is not in the code at all. Pick a new number!', 'cap-gray');
+          await wait(1700);
+          row1[0].classList.remove('spot');
+
+          // 4. Show Try 2 applying all 3 rules
+          nextBlock.classList.add('active');
+          setCaption('Try 2: keep 9, move 2, pick a new number!', '');
+          await wait(550);
+
+          // Keep 9 in box 3
+          mh[2].classList.add('show');
+          row2[2].querySelector('.gate-digit').textContent = '9';
+          row2[2].classList.add('green', 'spot');
+          await wait(650);
+          row2[2].classList.remove('spot');
+
+          // Move 2 into box 1
+          mh[0].classList.add('show');
+          row2[0].querySelector('.gate-digit').textContent = '2';
+          row2[0].classList.add('typed', 'spot');
+          await wait(650);
+          row2[0].classList.remove('spot');
+
+          // Pick new number 7 for box 2
+          mh[1].classList.add('show');
+          row2[1].querySelector('.gate-digit').textContent = '7';
+          row2[1].classList.add('typed', 'spot');
+          await wait(650);
+          row2[1].classList.remove('spot');
+
+          // All 3 turn green — Code Cracked!
+          row2.forEach((s) => s.classList.add('green', 'spot'));
+          sec.forEach((s) => s.classList.add('match-green'));
+          setCaption('CODE CRACKED! 2 - 7 - 9', 'cap-win');
+          await wait(2400);
         }
       }
+
       window.addEventListener('load', () => setTimeout(loop, 250));
     })();
   </script>

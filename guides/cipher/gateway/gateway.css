@@ -1,9 +1,10 @@
-/* Cipher Gate guide — the cipher screen in miniature (its own colours: green #3dff3d, amber #ffb83d, dead white 40 %). */
+/* Cipher Gate guide — ultra-simple colour rules demo (cipher colours: green #3dff3d, yellow #ffb83d, gray white 45%). */
 
 .c-green, .rm-list li strong.c-green { color: #3dff3d; font-weight: 700; }
 .c-yellow, .rm-list li strong.c-yellow { color: #ffb83d; font-weight: 700; }
-.c-gray, .rm-list li strong.c-gray { color: rgba(255, 255, 255, 0.55); font-weight: 700; }
+.c-gray, .rm-list li strong.c-gray { color: rgba(255, 255, 255, 0.65); font-weight: 700; }
 
+/* Animated Demo Box */
 .gate-demo {
   aspect-ratio: auto;
   overflow: visible;
@@ -11,25 +12,87 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 14px;
-  padding: 18px 14px 16px;
-  background: radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.07), transparent 70%), var(--bg-surface);
+  gap: 10px;
+  padding: 14px 12px 14px;
+  background: radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.08), transparent 70%), var(--bg-surface);
   border: 1px solid var(--border-cyan);
   border-radius: 14px;
   margin-bottom: 14px;
 }
 
-.gate-status {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--cyan-accent);
-  min-height: 14px;
-  text-align: center;
+/* Secret Code Peek Strip (shows WHY each box gets its colour) */
+.secret-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 243, 255, 0.06);
+  border: 1px dashed rgba(61, 255, 255, 0.3);
 }
 
-.gate-status.hint { color: #3dff3d; }
+.secret-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.secret-digits {
+  display: flex;
+  gap: 6px;
+}
+
+.secret-digit {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-white);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.25s, box-shadow 0.25s;
+}
+
+.secret-digit.match-green {
+  background: rgba(61, 255, 61, 0.2);
+  border-color: #3dff3d;
+  color: #3dff3d;
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(61, 255, 61, 0.45);
+}
+
+.secret-digit.match-yellow {
+  background: rgba(255, 184, 61, 0.2);
+  border-color: #ffb83d;
+  color: #ffb83d;
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(255, 184, 61, 0.45);
+}
+
+/* Guess Rows */
+.guess-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.row-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.42);
+  text-transform: uppercase;
+}
 
 .gate-row {
   display: flex;
@@ -38,94 +101,231 @@
 
 .gate-slot {
   position: relative;
-  width: 62px;
-  height: 62px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.03);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.35s, border-color 0.35s, box-shadow 0.35s, transform 0.25s;
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.25s, opacity 0.3s;
 }
 
-.gate-slot.typed { border-color: rgba(61, 255, 255, 0.45); }
+.gate-slot.typed {
+  border-color: rgba(61, 255, 255, 0.45);
+}
 
 .gate-digit {
   font-family: var(--font-mono);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 800;
   color: var(--text-white);
-  transition: color 0.35s;
+  transition: color 0.3s, opacity 0.3s;
 }
 
 .gate-tag {
   position: absolute;
-  top: 100%;
-  margin-top: 6px;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
 }
 
-.gate-slot.gray { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
-.gate-slot.gray .gate-digit, .gate-slot.gray .gate-tag { color: rgba(255, 255, 255, 0.4); }
-.gate-slot.yellow { background: rgba(255, 184, 61, 0.2); border-color: rgba(255, 184, 61, 0.5); }
-.gate-slot.yellow .gate-digit, .gate-slot.yellow .gate-tag { color: #ffb83d; }
-.gate-slot.green { background: rgba(61, 255, 61, 0.2); border-color: rgba(61, 255, 61, 0.55); }
-.gate-slot.green .gate-digit, .gate-slot.green .gate-tag { color: #3dff3d; }
-
-.gate-slot.spot { transform: scale(1.12); box-shadow: 0 0 18px rgba(0, 243, 255, 0.35); }
-.gate-slot.yellow.spot { box-shadow: 0 0 18px rgba(255, 184, 61, 0.55); }
-.gate-slot.green.spot { box-shadow: 0 0 18px rgba(61, 255, 61, 0.55); }
-
-.gate-keypad {
-  margin-top: 16px;
-  display: grid;
-  grid-template-columns: repeat(3, 44px);
-  gap: 7px;
+.gate-slot.has-tag .gate-tag {
+  opacity: 1;
 }
 
-.gate-key {
-  height: 36px;
-  border-radius: 6px;
-  border: 1px solid rgba(61, 255, 255, 0.3);
-  background: rgba(0, 243, 255, 0.05);
+/* Feedback States */
+.gate-slot.gray {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.gate-slot.gray .gate-digit {
+  color: rgba(255, 255, 255, 0.38);
+  text-decoration: line-through;
+}
+.gate-slot.gray .gate-tag {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.gate-slot.yellow {
+  background: rgba(255, 184, 61, 0.18);
+  border-color: rgba(255, 184, 61, 0.65);
+}
+.gate-slot.yellow .gate-digit,
+.gate-slot.yellow .gate-tag {
+  color: #ffb83d;
+}
+
+.gate-slot.green {
+  background: rgba(61, 255, 61, 0.18);
+  border-color: rgba(61, 255, 61, 0.65);
+}
+.gate-slot.green .gate-digit,
+.gate-slot.green .gate-tag {
+  color: #3dff3d;
+}
+
+/* Spotlight Pop */
+.gate-slot.spot {
+  transform: scale(1.1);
+}
+.gate-slot.gray.spot {
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.22);
+}
+.gate-slot.yellow.spot {
+  box-shadow: 0 0 18px rgba(255, 184, 61, 0.55);
+}
+.gate-slot.green.spot {
+  box-shadow: 0 0 18px rgba(61, 255, 61, 0.55);
+}
+
+/* Action Connector Arrows between Guess 1 and Guess 2 */
+.move-hints {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  height: 18px;
+  align-items: center;
+}
+
+.move-hint {
+  width: 56px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.move-hint.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.move-hint.mh-green { color: #3dff3d; }
+.move-hint.mh-yellow { color: #ffb83d; }
+.move-hint.mh-gray { color: var(--cyan-accent); }
+
+/* Second Guess Row (starts subtle until the next move plays) */
+.guess-block.next-block {
+  opacity: 0.32;
+  transition: opacity 0.35s;
+}
+.guess-block.next-block.active {
+  opacity: 1;
+}
+
+/* Live Step Caption */
+.gate-caption {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  margin-top: 2px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-white);
+  transition: border-color 0.25s, color 0.25s, background 0.25s;
+}
+
+.gate-caption.cap-green {
+  border-color: rgba(61, 255, 61, 0.45);
+  background: rgba(61, 255, 61, 0.08);
+  color: #3dff3d;
+}
+.gate-caption.cap-yellow {
+  border-color: rgba(255, 184, 61, 0.45);
+  background: rgba(255, 184, 61, 0.08);
+  color: #ffb83d;
+}
+.gate-caption.cap-gray {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+}
+.gate-caption.cap-win {
+  border-color: #3dff3d;
+  background: rgba(61, 255, 61, 0.16);
+  color: #3dff3d;
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+}
+
+/* Ultra-Simple 3-Rule List inside .simple-card */
+.rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rule-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rule-chip {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--cyan-accent);
-  transition: background 0.2s, opacity 0.4s, transform 0.15s;
+  font-size: 13px;
+  font-weight: 900;
+  margin-top: 1px;
 }
 
-.gate-key.press { background: rgba(0, 243, 255, 0.35); transform: scale(0.92); }
-.gate-key.dead { opacity: 0.18; border-color: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.5); }
-
-.gate-submit {
-  padding: 8px 26px;
-  border-radius: 8px;
-  border: 1px solid rgba(61, 255, 255, 0.5);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--cyan-accent);
-  transition: background 0.15s, transform 0.15s;
+.rule-chip.rc-green {
+  background: rgba(61, 255, 61, 0.18);
+  border: 1.5px solid #3dff3d;
+  color: #3dff3d;
 }
 
-.gate-submit.press { background: rgba(0, 243, 255, 0.3); transform: scale(0.95); }
+.rule-chip.rc-yellow {
+  background: rgba(255, 184, 61, 0.18);
+  border: 1.5px solid #ffb83d;
+  color: #ffb83d;
+}
 
-.gate-proxy {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+.rule-chip.rc-gray {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.rule-copy {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
-/* The cipher screen's proxy counter colour (CipherLock: #4ade80, red under 3). */
-.gate-proxy span { color: #4ade80; font-weight: 700; }
+.rule-head {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-bottom: 1px;
+}
